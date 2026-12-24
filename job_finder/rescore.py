@@ -83,7 +83,8 @@ def hide_duplicates(jobs, rows):
 def rescore(store, cfg, meta, visible_rows, today=None, force=False):
     """Rescore on a config change, once a day, or when forced. Returns whether
     anything was rewritten. State lives in the DB, so a new browser session or
-    a second run on the same day doesn't rescore on its own."""
+    a second run on the same day doesn't rescore on its own. `visible_rows` may be a
+    function, called only when the rows are needed (they carry full descriptions)."""
     signature = config_signature(cfg)
     today = str(today or datetime.now(timezone.utc).date())
     config_changed = meta.get("score_config_signature") != signature
@@ -94,7 +95,7 @@ def rescore(store, cfg, meta, visible_rows, today=None, force=False):
     # day only moves freshness and stale-offer points, which matter just for
     # visible offers — known offers skipped by a fetch are never re-scored
     # otherwise, so their freshness would stay frozen.
-    rows = store.list_all() if config_changed else visible_rows
+    rows = store.list_all() if config_changed else visible_rows() if callable(visible_rows) else visible_rows
     jobs = hide_duplicates([score_job(row_to_job(row), cfg) for row in rows], rows)
     store.upsert_many(jobs, touch_last_seen=False)
     store.set_meta("score_config_signature", signature)

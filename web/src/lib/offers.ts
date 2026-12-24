@@ -97,5 +97,10 @@ async function decideCompany(ats: string, slug: string, approve: boolean): Promi
   return typeof data === 'string' ? data : slug
 }
 
+async function saveSkipReason(externalId: string, reason: string) {
+  const { error } = await supabase.rpc('save_skip_reason', { p_external_id: externalId, p_reason: reason })
+  if (error) throw error
+}
+
 // The members' data, provided by AppRoot.
-export const supabaseSource: DataSource = { loadDashboard, loadOfferDetails, saveTracking, decideCompany, persistent: true }
+export const supabaseSource: DataSource = { loadDashboard, loadOfferDetails, saveTracking, decideCompany, saveSkipReason, persistent: true }

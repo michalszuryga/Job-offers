@@ -474,6 +474,7 @@ export const en = {
     statusFailed: "Couldn't save the status",
     companyAdded: (name: string) => `Added ${name}: its QA offers are read from now on`,
     companySkipped: (name: string) => `Skipped ${name}`,
+    reasonFailed: "Couldn't save the reason",
     companyFailed: "Couldn't save the decision about that company",
   },
   time: {

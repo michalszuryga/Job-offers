@@ -75,6 +75,43 @@ grant execute on function public.is_member() to authenticated;
 revoke execute on function public.save_offer_tracking(text, text, text, text) from public, anon;
 grant execute on function public.save_offer_tracking(text, text, text, text) to authenticated;
 
+-- Why an offer was skipped (the e-mail's one-tap reasons). Not readable through the API;
+-- written only through save_skip_reason. Same columns as in job_finder/storage.py.
+create table if not exists public.offer_skips (
+  external_id text primary key,
+  reason text not null,
+  title text,
+  company text,
+  source text,
+  score real,
+  decided_at text default (cast(current_timestamp as text))
+);
+alter table public.offer_skips enable row level security;
+revoke all on public.offer_skips from anon, authenticated;
+
+-- Reasons must match SKIP_REASONS in job_finder/notify.py and web/src/lib/router.ts.
+create or replace function public.save_skip_reason(p_external_id text, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_member() then
+    raise exception 'not allowed';
+  end if;
+  if p_reason not in ('rate', 'fit', 'hybrid', 'language', 'automation', 'other') then
+    raise exception 'unknown reason %', p_reason;
+  end if;
+  insert into public.offer_skips (external_id, reason, title, company, source, score, decided_at)
+  select external_id, p_reason, title, company, source, score, cast(current_timestamp as text)
+    from public.jobs where external_id = p_external_id
+  on conflict (external_id) do update set reason = excluded.reason, decided_at = excluded.decided_at;
+  if not found then
+    raise exception 'offer not found';
+  end if;
+end
+$$;
+
+revoke execute on function public.save_skip_reason(text, text) from public, anon;
+grant execute on function public.save_skip_reason(text, text) to authenticated;
+
 -- Companies found by discover-ats (job_finder/discover.py). Not readable through the
 -- API at all; the Monday e-mail's links decide one through this function only.
 alter table public.ats_companies enable row level security;

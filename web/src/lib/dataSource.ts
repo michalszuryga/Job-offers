@@ -14,6 +14,8 @@ export interface DataSource {
   // rpc decide_ats_company: the Monday e-mail's "add / skip this company" links. Members
   // only; the demo has none. Resolves to the company's name.
   decideCompany?: (ats: string, slug: string, approve: boolean) => Promise<string>
+  // rpc save_skip_reason: why an offer was skipped, from the e-mail's links. Members only.
+  saveSkipReason?: (externalId: string, reason: string) => Promise<void>
   // Whether the screens remember filters and locally seen offers in localStorage. The demo
   // doesn't, so trying it never changes what a member's own list shows.
   persistent: boolean

@@ -113,7 +113,7 @@ class JobStore:
             for column, definition in migrations.items():
                 if column not in existing:
                     self._exec(conn, f"ALTER TABLE jobs ADD COLUMN {column} {definition}")
-            self._exec(conn, f"UPDATE jobs SET last_seen_at=COALESCE(last_seen_at, {_NOW})")
+            self._exec(conn, f"UPDATE jobs SET last_seen_at={_NOW} WHERE last_seen_at IS NULL")
             # "NEW" used to mean "not triaged yet"; it now reads as "new in the
             # last fetch" in the UI, so the untouched state was renamed.
             self._exec(conn, "UPDATE jobs SET application_status='TO_REVIEW' "
@@ -127,9 +127,18 @@ class JobStore:
                              "ats TEXT NOT NULL, slug TEXT NOT NULL, name TEXT, status TEXT DEFAULT 'pending', "
                              "jobs INTEGER DEFAULT 0, qa_jobs INTEGER DEFAULT 0, board_name TEXT DEFAULT '', "
                              f"found_at TEXT DEFAULT ({_NOW}), decided_at TEXT, PRIMARY KEY (ats, slug))")
+            # Why you skipped an offer (the e-mail's one-tap reasons). A copy of the offer's basics,
+            # because skipped offers expire from jobs. Access rules: db/web_access.sql.
+            self._exec(conn, "CREATE TABLE IF NOT EXISTS offer_skips ("
+                             "external_id TEXT PRIMARY KEY, reason TEXT NOT NULL, title TEXT, company TEXT, "
+                             f"source TEXT, score REAL, decided_at TEXT DEFAULT ({_NOW}))")
             # Company names already looked up, so each is probed once.
             self._exec(conn, "CREATE TABLE IF NOT EXISTS ats_probes ("
                              f"company_key TEXT PRIMARY KEY, probed_at TEXT DEFAULT ({_NOW}))")
+
+    def offer_skips(self):
+        with self._connect() as conn:
+            return self._query_dicts(conn, "SELECT * FROM offer_skips")
 
     def approved_ats(self, ats):
         with self._connect() as conn:
@@ -380,6 +389,13 @@ class JobStore:
             params.append(limit)
         with self._connect() as conn:
             return self._query_dicts(conn, sql, params)
+
+    def list_fields(self, *fields):
+        """Every stored row, only the named columns. The descriptions are most of the database,
+        and Supabase's free plan counts what is read (egress): a fetch every 30 minutes must
+        not download them just to know which offers are stored."""
+        with self._connect() as conn:
+            return self._query_dicts(conn, f"SELECT {', '.join(fields)} FROM jobs")
 
     def list_all(self):
         """Return every stored row so changed scoring rules can be reapplied."""

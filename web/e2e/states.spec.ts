@@ -169,6 +169,29 @@ test("the e-mail's Applied link marks the offer Applied, with Undo", async ({ pa
   await expect(page).not.toHaveURL(/mark=/)
 })
 
+test("the e-mail's skip link marks the offer Not for me and saves the reason", async ({ page }) => {
+  const supabase = await mockSupabase(page, { now: FIXED_NOW })
+  const target = OFFERS[1]
+  await page.goto(`./?offer=${encodeURIComponent(target.external_id)}&mark=skip&reason=rate`)
+
+  await expect(page.locator('.ui-toast__message')).toHaveText('Status: Not for me')
+  await expect.poll(() => supabase.rpcCalls).toContainEqual({ p_external_id: target.external_id, p_reason: 'rate' })
+  expect(supabase.rpcCalls).toContainEqual(
+    expect.objectContaining({ p_external_id: target.external_id, p_status: 'DISMISSED' }),
+  )
+  await expect(page).not.toHaveURL(/mark=|reason=/)
+})
+
+test("the Monday e-mail's reply link moves the offer to Interview", async ({ page }) => {
+  const supabase = await mockSupabase(page, { now: FIXED_NOW })
+  const target = OFFERS[1]
+  await page.goto(`./?offer=${encodeURIComponent(target.external_id)}&mark=interview`)
+
+  await expect.poll(() => supabase.rpcCalls.at(-1)).toEqual(
+    expect.objectContaining({ p_external_id: target.external_id, p_status: 'INTERVIEW' }),
+  )
+})
+
 test("the Monday e-mail's Add link approves the company and says so", async ({ page }) => {
   const supabase = await mockSupabase(page, { now: FIXED_NOW })
   await page.goto('./?company=ashby%2Fkyotu&decision=approve')
