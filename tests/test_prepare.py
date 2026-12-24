@@ -51,6 +51,15 @@ def test_summary_email_shows_the_warning_and_escapes_it():
     assert "<b>required" not in html
 
 
+def test_offers_with_a_warning_come_last_and_never_lead_the_subject():
+    def row(n, score, description=""):
+        return {"title": f"QA{n}", "company": "A", "url": f"https://x.pl/{n}", "score": score, "description": description}
+    blocked, good = row(1, 90, "Fluent German at C1"), row(2, 40)
+    subject, text, _ = build_summary([blocked, good], None)
+    assert "40 pkt QA2" in subject and text.index("QA2") < text.index("QA1")
+    assert "90 pkt QA1" in build_summary([blocked], None)[0]  # nothing better to name
+
+
 def _req(covered, facts=("api",), core=True):
     return {"text": f"r-{covered}", "core": core, "covered": covered, "facts": list(facts)}
 
