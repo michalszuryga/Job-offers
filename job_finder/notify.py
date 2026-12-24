@@ -116,8 +116,13 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
     potentially remote (remote_hint, see web_utils.remote_hint) get a section of
     their own below the rest, each with the phrase that put it there. `alarms` are the
     sources to check (source_alarms), listed at the end."""
-    # Stable sort: plainly remote first, then EU-institution offers first, the store's order kept.
-    new_rows = sorted(new_rows, key=lambda row: (bool(row.get("remote_hint")), not is_eu_institution(row)))
+    blockers = {_offer_id(row): find_blockers(row) for row in new_rows}
+    # Stable sort: plainly remote first, offers with a warning last in their section, then
+    # EU-institution offers first, the store's order kept.
+    new_rows = sorted(new_rows, key=lambda row: (bool(row.get("remote_hint")), bool(blockers[_offer_id(row)]),
+                                                 not is_eu_institution(row)))
+    # The best offer (subject, "open the best") is one without a warning, when there is any.
+    best = max(new_rows, key=lambda row: (not blockers[_offer_id(row)], row.get("score") or 0), default=None)
     count = len(new_rows)
     eu_count = sum(is_eu_institution(row) for row in new_rows)
     window = f" ({hours} h)" if hours else ""
@@ -126,7 +131,6 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         if eu_count:
             subject += f" · {EU_FLAG} {eu_count} UE"
         # The phone shows the subject: the best offer in it is often enough to decide.
-        best = max(new_rows, key=lambda row: row.get("score") or 0)
         subject += f" · {best.get('score') or 0:.0f} pkt {best.get('title') or ''} — {best.get('company') or '?'}"
     else:
         subject = f"JOffers: brak nowych ofert{window}"
@@ -156,7 +160,7 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
                 if source in AGGREGATORS else "")
 
     def warnings(row):
-        return [f"{what}: „{phrase}”" if phrase else what for what, phrase in find_blockers(row)]
+        return [f"{what}: „{phrase}”" if phrase else what for what, phrase in blockers[_offer_id(row)]]
 
     def applied_link(row):
         # Opens the offer in the app and marks it Applied (web ?mark=applied), one tap.
@@ -249,7 +253,6 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         # The app opens on the New view: the same offers this e-mail lists (web ?view=new).
         links = [("Otwórz JOffers", app_link(app_url, view="new"))]
         if new_rows:
-            best = max(new_rows, key=lambda row: row.get("score") or 0)
             links.append(("Otwórz najlepszą ofertę", app_link(app_url, offer=_offer_id(best))))
         html += "<p>" + " · ".join(
             f'<a href="{escape(url, quote=True)}">{label}</a>' for label, url in links
