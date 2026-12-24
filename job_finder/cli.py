@@ -16,10 +16,12 @@ def _local_database_url():
     import tomllib
     from pathlib import Path
     secrets = Path(".streamlit/secrets.toml")
-    if not os.environ.get("DATABASE_URL") and secrets.exists():
-        url = tomllib.loads(secrets.read_text(encoding="utf-8")).get("DATABASE_URL")
-        if url:
-            os.environ["DATABASE_URL"] = url
+    if secrets.exists():
+        values = tomllib.loads(secrets.read_text(encoding="utf-8"))
+        # The mail settings and APP_URL are only needed where `prepare` runs.
+        for key in ("DATABASE_URL", "SMTP_USER", "SMTP_PASSWORD", "SUMMARY_TO", "APP_URL"):
+            if values.get(key) and not os.environ.get(key):
+                os.environ[key] = values[key]
 
 
 def main():
@@ -46,6 +48,10 @@ def main():
     tailor_cmd.add_argument("offer", help="The offer's URL (as stored in JOffers, or any offer page)")
     tailor_cmd.add_argument("--model", default=None, help="Claude model for `claude -p` (default: the CLI's)")
     tailor_cmd.add_argument("--keep-status", action="store_true", help="Don't set the offer's status to CV generated")
+    prepare_cmd = sub.add_parser("prepare", help="Judge new offers against ../CV/facts.yaml, tailor the CV for strong ones")
+    prepare_cmd.add_argument("--days", type=int, default=3, help="Only offers first seen this recently")
+    prepare_cmd.add_argument("--limit", type=int, default=15, help="At most this many offers in one run")
+    prepare_cmd.add_argument("--model", default=None, help="Claude model for `claude -p` (default: the CLI's)")
     sub.add_parser("daily-due", help="Print 'yes' unless this slot's (11:00 / 18:00) fetch already ran")
     discover_cmd = sub.add_parser("discover-ats", help="Look up recent offers' companies on Greenhouse/Lever/Ashby/Recruitee")
     discover_cmd.add_argument("--limit", type=int, default=40, help="Company names to look up in this run")
@@ -59,7 +65,7 @@ def main():
     decide_cmd.add_argument("decision", choices=("approve", "skip"))
     args = parser.parse_args()
 
-    if args.cmd in ("tailor-cv", "decide-ats"):
+    if args.cmd in ("tailor-cv", "decide-ats", "prepare"):
         _local_database_url()
     store = JobStore()
 
@@ -82,6 +88,12 @@ def main():
         subject, text, html = build_weekly(weekly_stats(rows, skips=store.offer_skips()), store.ats_companies("pending")[:40],
                                            os.environ.get("APP_URL", ""), source_alarms(store.fetch_runs(days=2), rows))
         print(f"Sent: {subject}" if send_email(subject, text, html) else f"Not sent (no SMTP):\n{subject}\n{text}")
+    elif args.cmd == "prepare":
+        from .prepare import one_at_a_time, run
+        if not one_at_a_time():
+            print("Another prepare run is still working.")
+            return
+        print(f"Judged {len(run(store, days=args.days, limit=args.limit, model=args.model))} offer(s).")
     elif args.cmd == "cv-variants":
         from .cv_variants import build_variants
         for key, result in build_variants(args.keys or None, model=args.model).items():

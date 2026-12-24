@@ -162,6 +162,14 @@ must come from it, otherwise nothing is rendered. The offer is read from the
 database (`DATABASE_URL`, or `.streamlit/secrets.toml`), or from its page when it
 isn't stored; a stored offer moves to *CV generated* unless `--keep-status`.
 
+### Judge new offers and prepare CVs
+
+`python -m job_finder.cli prepare` compares new offers with a private fact bank
+(`<cv dir>/facts.yaml`), tailors the CV for the strong ones and e-mails them with the
+PDF attached. It runs on an always-on computer, see [docs/LAPTOP.md](docs/LAPTOP.md).
+Separately, every offer e-mail warns (⛔, plain rules, no AI) about a required language,
+weekly office days, a residence limit or a low rate (`job_finder/blockers.py`).
+
 ## Deployment
 
 **Web app** — `.github/workflows/web-pages.yml` deploys `web/` to GitHub Pages.

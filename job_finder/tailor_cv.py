@@ -12,6 +12,7 @@ entries may only come from the base CV. A CV that fails is not rendered.
 """
 
 import re
+import shutil
 import subprocess
 import tempfile
 import unicodedata
@@ -67,6 +68,10 @@ class TailorError(RuntimeError):
     pass
 
 
+class ClaudeUnavailable(TailorError):
+    """`claude` is missing, signed out or over its limit: every other offer would fail too."""
+
+
 @dataclass
 class TailorResult:
     html_path: Path
@@ -106,9 +111,11 @@ def run_claude(prompt, model=None, timeout=600):
         try:
             done = subprocess.run(command, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=empty)
         except FileNotFoundError as exc:
-            raise TailorError("Claude Code CLI (`claude`) not found on PATH") from exc
+            raise ClaudeUnavailable("Claude Code CLI (`claude`) not found on PATH") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise TailorError(f"claude gave no answer in {timeout} s") from exc
     if done.returncode != 0:
-        raise TailorError(f"claude exited {done.returncode}: {(done.stderr or done.stdout).strip()[:500]}")
+        raise ClaudeUnavailable(f"claude exited {done.returncode}: {(done.stderr or done.stdout).strip()[:500]}")
     return done.stdout
 
 
@@ -181,8 +188,15 @@ def check_integrity(base_html, tailored_html):
     return problems
 
 
-def render_pdf(html_path, pdf_path, chrome=CHROME):
-    if not Path(chrome).exists():
+def find_chrome():
+    """macOS's Chrome, or whichever Chrome/Chromium is on PATH (Linux)."""
+    names = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+    return CHROME if Path(CHROME).exists() else next(filter(None, map(shutil.which, names)), None)
+
+
+def render_pdf(html_path, pdf_path):
+    chrome = find_chrome()
+    if not chrome:
         return None
     subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     "--virtual-time-budget=3000", f"--print-to-pdf={pdf_path}", html_path.resolve().as_uri()],
