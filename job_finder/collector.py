@@ -140,7 +140,7 @@ def collect_live_jobs(config_path="config/profile.yaml", on_source_fetched=None,
     # Offers already in the database don't need their detail page re-fetched;
     # this is what keeps repeat fetches fast (and Pracuj.pl's Cloudflare
     # protection happy) once the first cold run has populated the store.
-    existing_rows = store.list_all()
+    existing_rows = store.list_fields("url", "external_id", "title", "company", "source")
     known_urls = {row["url"] for row in existing_rows}
     known_ids = {row["external_id"] for row in existing_rows}
     # Aggregators (e.g. CzyJestEldorado) re-host postings that already exist
@@ -295,5 +295,5 @@ def run_fetch(store, trigger, skip_sensitive=False, on_source_fetched=None, skip
     # and stale penalty would only move when someone opened the dashboard. It also
     # writes meta 'scoring_profile', which the web app reads category maxima from.
     # The fast runs rescore only on a new day or a config change (rescore() decides).
-    rescore(store, cfg, store.get_all_meta(), store.list(0), force=tier == "full")
+    rescore(store, cfg, store.get_all_meta(), lambda: store.list(0), force=tier == "full")
     return results

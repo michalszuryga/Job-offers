@@ -25,6 +25,14 @@ EU_PATTERN = re.compile(
     re.I,
 )
 EU_FLAG = "🇪🇺"
+# One-tap "not applying, because…" links under each offer (web ?mark=skip&reason=…).
+# Keys must match save_skip_reason() in db/web_access.sql and web/src/lib/router.ts.
+SKIP_REASONS = {"rate": "stawka", "fit": "nie pasuje", "hybrid": "hybryda", "language": "język",
+                "automation": "automatyzacja", "other": "inny powód"}
+# Bigger e-mails leave the reasons out: Gmail cuts a message off at about 100 kB.
+MAX_WITH_REASONS = 30
+# The weekly report asks about replies to applications this recent; silence needs no click.
+REPLY_DAYS = 28
 
 
 def is_eu_institution(row):
@@ -150,6 +158,12 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         # Opens the offer in the app and marks it Applied (web ?mark=applied), one tap.
         return app_link(app_url, offer=_offer_id(row), mark="applied") if app_url else ""
 
+    def skip_links(row):
+        if not app_url or len(shown) > MAX_WITH_REASONS:
+            return []
+        return [(label, app_link(app_url, offer=_offer_id(row), mark="skip", reason=key))
+                for key, label in SKIP_REASONS.items()]
+
     lines = []
     for heading, rows in sections:
         if not rows:
@@ -194,6 +208,10 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
                 extra += (" · " if cv_line(row) else "") + (
                     f'<a href="{escape(applied_link(row), quote=True)}" style="color:#2F5D50">✓ Aplikowałem</a>')
             extra += "</span>"
+        if skip_links(row):
+            extra += '<br><span style="font-size:13px;color:#586074">✗ Nie, bo: ' + " · ".join(
+                f'<a href="{escape(url, quote=True)}" style="color:#9A5B00">{label}</a>'
+                for label, url in skip_links(row)) + "</span>"
         return (f'<li style="margin:0 0 10px"><span style="color:#665C50">{number}.</span> '
                 f'<strong>{row.get("score") or 0:.0f} pkt</strong> · '
                 f'<a href="{escape(row.get("url") or "", quote=True)}">{escape(_title(row))}</a>'
@@ -299,7 +317,20 @@ def _median(values):
     return values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2
 
 
-def weekly_stats(rows, now=None, days=7, good_score=60):
+def _skip_counts(skips, rows, since):
+    """[(reason label, count)] for the week, most frequent first. A skip you undid (the offer
+    is stored and no longer "Not for me") doesn't count."""
+    status = {r.get("external_id"): r.get("application_status") for r in rows}
+    counts = {}
+    for skip in skips:
+        decided = _parse_time(skip.get("decided_at"))
+        if decided and decided > since and status.get(skip["external_id"], "DISMISSED") == "DISMISSED":
+            label = SKIP_REASONS.get(skip["reason"], skip["reason"])
+            counts[label] = counts.get(label, 0) + 1
+    return sorted(counts.items(), key=lambda x: -x[1])
+
+
+def weekly_stats(rows, now=None, days=7, good_score=60, skips=()):
     """The week in numbers, from stored rows: how fast offers reach JOffers after they
     are published (boards that give only a date are left out: their time is midnight),
     how fast you apply after JOffers shows one, and the good offers nobody acted on."""
@@ -326,6 +357,12 @@ def weekly_stats(rows, now=None, days=7, good_score=60):
         "lag_hours": _median(all_lags),
         "lag_by_source": sorted(((source, _median(v), len(v)) for source, v in lags.items()), key=lambda x: x[1]),
         "applied": len(applied), "apply_hours": _median(to_apply),
+        "replied": sum(1 for r in rows if r.get("applied_at") and r.get("application_status") in ("INTERVIEW", "REJECTED")),
+        "applied_total": sum(1 for r in rows if r.get("applied_at")),
+        "awaiting": sorted((r for r in rows if r.get("application_status") == "APPLIED"
+                            and (_parse_time(r.get("applied_at")) or now - timedelta(days=REPLY_DAYS + 1))
+                            > now - timedelta(days=REPLY_DAYS)), key=lambda r: r["applied_at"], reverse=True),
+        "skip_reasons": _skip_counts(skips, rows, since),
         "untouched_good": sorted(untouched, key=lambda r: -(r.get("score") or 0)),
     }
 
@@ -384,8 +421,11 @@ def build_weekly(stats, candidates, app_url="", alarms=()):
         f"Oznaczonych jako „Aplikowałem”: {stats['applied']}"
         + (f", od pojawienia się w JOffers do aplikacji (mediana): {_hours(stats['apply_hours'])}"
            if stats["apply_hours"] is not None else ""),
+        f"Odpowiedzi (rozmowa lub odmowa): {stats['replied']} z {stats['applied_total']} aplikacji",
         f"Dobre oferty (≥60 pkt) bez reakcji: {len(stats['untouched_good'])}",
     ]
+    if stats["skip_reasons"]:
+        facts.append("Pominięte, bo: " + ", ".join(f"{label} {n}" for label, n in stats["skip_reasons"]))
     by_source = [f"{source}: {_hours(h)} ({n})" for source, h, n in stats["lag_by_source"]]
     waiting = [f"{r.get('score') or 0:.0f} pkt · {r.get('title')} — {r.get('company')}"
                + (f"\n   {app_link(app_url, offer=_offer_id(r))}" if app_url else f"\n   {r.get('url')}")
@@ -404,6 +444,16 @@ def build_weekly(stats, candidates, app_url="", alarms=()):
             f'<li><a href="{escape(app_link(app_url, offer=_offer_id(r)) if app_url else r.get("url") or "", quote=True)}">'
             f'{escape(r.get("title") or "")}</a> — {escape(r.get("company") or "")} · {r.get("score") or 0:.0f} pkt</li>'
             for r in stats["untouched_good"][:10]) + "</ul>"
+    if stats["awaiting"] and app_url:
+        # Only a reply needs a click; an application left alone counts as silence.
+        ask = f"Ktoś się odezwał? (aplikacje z {REPLY_DAYS} dni; cisza = nic nie klikaj)"
+        replies = [(f"{r.get('title')} — {r.get('company')} ({str(r['applied_at'])[:10]})",
+                    app_link(app_url, offer=_offer_id(r), mark="interview"),
+                    app_link(app_url, offer=_offer_id(r), mark="rejected")) for r in stats["awaiting"]]
+        text += f"\n\n{ask}\n" + "\n".join(f"{what}\n   Odezwali się: {yes}\n   Odmowa: {no}" for what, yes, no in replies)
+        html += f'<h3 style="font-size:15px">{escape(ask)}</h3><ul>' + "".join(
+            f'<li>{escape(what)}<br><a href="{escape(yes, quote=True)}" style="color:#2F5D50">✓ Odezwali się</a> · '
+            f'<a href="{escape(no, quote=True)}" style="color:#9A5B00">✗ Odmowa</a></li>' for what, yes, no in replies) + "</ul>"
     if alarms:
         text += "\n\nŹródła do sprawdzenia:\n" + "\n".join(f"🔕 {a}" for a in alarms)
         html += ('<h3 style="font-size:15px">Źródła do sprawdzenia</h3><ul>'

@@ -76,3 +76,37 @@ def test_weekly_stats_measure_speed_and_waiting_offers():
                                                     "jobs": 3, "qa_jobs": 1}], "https://app.test/")
     assert subject == "JOffers: tydzień — 4 ofert, 1 aplikacji · 1 firma do akceptacji"
     assert "Od publikacji do JOffers (mediana): 3.0 h" in text and "decision=approve" in text
+
+
+def test_summary_offers_one_tap_skip_reasons(monkeypatch):
+    monkeypatch.setenv("APP_URL", "https://app.test/")
+    row = {"score": 70, "title": "QA Engineer", "company": "Acme", "url": "https://b/1", "external_id": "https://b/1"}
+    html = notify.build_summary([row], None)[2]
+    for reason in notify.SKIP_REASONS:
+        assert f"mark=skip&amp;reason={reason}" in html
+    crowded = [dict(row, external_id=f"https://b/{n}") for n in range(notify.MAX_WITH_REASONS + 1)]
+    crowded_html = notify.build_summary(crowded, None)[2]
+    assert "mark=skip" not in crowded_html and "mark=applied" in crowded_html
+
+
+def test_weekly_asks_about_replies_and_counts_skip_reasons():
+    rows = [
+        {"external_id": "a", "title": "QA", "company": "Fresh", "application_status": "APPLIED", "applied_at": _iso(50)},
+        {"external_id": "b", "title": "QA", "company": "Old", "application_status": "APPLIED", "applied_at": _iso(24 * 40)},
+        {"external_id": "c", "title": "QA", "company": "Called", "application_status": "INTERVIEW", "applied_at": _iso(90)},
+        {"external_id": "d", "title": "QA", "company": "Undone", "application_status": "REVIEW"},
+    ]
+    skips = [{"external_id": "gone", "reason": "rate", "decided_at": _iso(5)},
+             {"external_id": "d", "reason": "fit", "decided_at": _iso(5)},
+             {"external_id": "older", "reason": "rate", "decided_at": _iso(24 * 20)}]
+    stats = notify.weekly_stats(rows, now=NOW, skips=skips)
+    assert (stats["replied"], stats["applied_total"]) == (1, 3)
+    assert stats["skip_reasons"] == [("stawka", 1)]
+    text = notify.build_weekly(stats, [], "https://app.test/")[1]
+    assert "Fresh" in text and "Old" not in text and "mark=interview" in text and "mark=rejected" in text
+    assert "Pominięte, bo: stawka 1" in text
+
+
+def test_offer_skips_table_exists(tmp_path):
+    from job_finder.storage import JobStore
+    assert JobStore(tmp_path / "jobs.db").offer_skips() == []

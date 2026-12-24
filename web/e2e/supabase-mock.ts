@@ -248,6 +248,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
       state.rpcCalls.push(call)
       return route.fulfill({ status: 204 })
     }
+    if (path === '/rest/v1/rpc/save_skip_reason') {
+      state.rpcCalls.push(request.postDataJSON())
+      return route.fulfill({ status: 204 })
+    }
     if (path === '/rest/v1/rpc/decide_ats_company') {
       const call = request.postDataJSON()
       state.rpcCalls.push(call)

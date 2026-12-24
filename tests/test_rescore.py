@@ -183,3 +183,14 @@ def test_rescore_keeps_one_visible_copy_per_title_and_company():
     rows = [{"external_id": c.external_id, "application_status": "TO_REVIEW"} for c in fresh]
     # Untouched only: a direct board beats the aggregator, then the best score.
     assert [c.url for c in hide_duplicates(fresh, rows) if not c.rejected] == ["https://board.test/b"]
+
+
+def test_visible_rows_are_read_only_when_rescoring():
+    """A fast fetch passes a function, so it doesn't download every description for nothing."""
+    cfg = load_config()
+    meta = {"score_config_signature": config_signature(cfg), "scores_refreshed_on": str(TODAY)}
+
+    def rows():
+        raise AssertionError("read although nothing needs rescoring")
+
+    assert rescore(None, cfg, meta, rows, today=TODAY) is False

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { navigate, useLocationProperty } from 'wouter/use-browser-location'
 import { shortcutsEnabled } from './shortcuts'
+import type { Status } from './types'
 
 // ?offer=<id> (plan §4.1): the open offer lives in the URL, so a deep link, a reload and the
 // back gesture all agree with the screen. popstate drives React state, never the reverse.
@@ -43,16 +44,31 @@ export function clearView() {
   if (viewFrom(location.search) != null) navigate(withoutView(location.href), { replace: true, state: history.state })
 }
 
-// ?mark=applied, the e-mail's per-offer "Applied" link: opens ?offer= and sets its status to
-// Applied once (OffersPage), then the param is dropped like ?view=.
-const MARK = 'mark'
+// ?mark=applied|skip|interview|rejected, the e-mails' per-offer links: opens ?offer= and sets
+// its status once (OffersPage), then the params are dropped like ?view=. A skip also carries
+// &reason=, one of save_skip_reason()'s in db/web_access.sql.
+const MARKS: Record<string, Status> = {
+  applied: 'APPLIED',
+  skip: 'DISMISSED',
+  interview: 'INTERVIEW',
+  rejected: 'REJECTED',
+}
+const SKIP_REASONS = ['rate', 'fit', 'hybrid', 'language', 'automation', 'other']
 
-export function markFrom(search: string): string | null {
-  return new URLSearchParams(search).get(MARK)
+export function markFrom(search: string): { status: Status; reason: string | null } | null {
+  const params = new URLSearchParams(search)
+  const mark = params.get('mark') ?? ''
+  if (!Object.hasOwn(MARKS, mark)) return null
+  const reason = params.get('reason')
+  return { status: MARKS[mark], reason: mark === 'skip' && reason && SKIP_REASONS.includes(reason) ? reason : null }
 }
 
 export function clearMark() {
-  if (markFrom(location.search) != null) navigate(withParam(location.href, MARK, null), { replace: true, state: history.state })
+  if (markFrom(location.search) == null) return
+  const url = new URL(location.href)
+  url.searchParams.delete('mark')
+  url.searchParams.delete('reason')
+  navigate(url.pathname + url.search, { replace: true, state: history.state })
 }
 
 // ?company=greenhouse/fluxon&decision=approve|skip, the Monday e-mail's links (discover-ats).

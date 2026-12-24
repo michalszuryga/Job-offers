@@ -414,6 +414,7 @@ export const pl: Messages = {
     statusFailed: 'Nie udało się zapisać statusu',
     companyAdded: (name) => `Dodano ${name}: od teraz pobieramy jej oferty QA`,
     companySkipped: (name) => `Pominięto ${name}`,
+    reasonFailed: 'Nie udało się zapisać powodu',
     companyFailed: 'Nie udało się zapisać decyzji o firmie',
   },
   time: {

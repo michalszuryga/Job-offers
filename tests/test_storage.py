@@ -218,3 +218,10 @@ def test_fetch_runs_and_new_since(tmp_path):
     with sqlite3.connect(db) as conn:
         conn.execute("UPDATE jobs SET first_seen_at='2020-01-01 00:00:00' WHERE external_id=?", (old.external_id,))
     assert [r["title"] for r in store.new_since(24)] == ["QA Fresh"]
+
+
+def test_list_fields_reads_only_the_named_columns(tmp_path):
+    store = JobStore(tmp_path / "jobs.db")
+    with store._connect() as conn:
+        conn.execute("INSERT INTO jobs (external_id, title, description) VALUES ('a', 'QA', 'long text')")
+    assert store.list_fields("external_id", "title") == [{"external_id": "a", "title": "QA"}]

@@ -77,8 +77,9 @@ def main():
     elif args.cmd == "notify-weekly":
         import os
         from .notify import build_weekly, weekly_stats
-        rows = store.list_all()
-        subject, text, html = build_weekly(weekly_stats(rows), store.ats_companies("pending")[:40],
+        rows = store.list_fields("external_id", "url", "title", "company", "source", "score", "rejected", "remote_hint",
+                                 "published_at", "first_seen_at", "application_status", "applied_at")
+        subject, text, html = build_weekly(weekly_stats(rows, skips=store.offer_skips()), store.ats_companies("pending")[:40],
                                            os.environ.get("APP_URL", ""), source_alarms(store.fetch_runs(days=2), rows))
         print(f"Sent: {subject}" if send_email(subject, text, html) else f"Not sent (no SMTP):\n{subject}\n{text}")
     elif args.cmd == "cv-variants":
@@ -136,7 +137,7 @@ def main():
         # A fetch that never finished records no run; yesterday's failed sources would mislead.
         last_run = store.last_fetch_run() if fetch_is_current(store) else None
         # The 11:00 / 18:00 e-mail (not the fast runs') also names sources gone quiet.
-        alarms = [] if args.only_if_new else source_alarms(store.fetch_runs(days=2), store.list_all())
+        alarms = [] if args.only_if_new else source_alarms(store.fetch_runs(days=2), store.list_fields("source", "first_seen_at"))
         subject, text, html = build_summary(rows, last_run, hours=hours, alarms=alarms)
         if send_email(subject, text, html):
             print(f"Sent: {subject}")

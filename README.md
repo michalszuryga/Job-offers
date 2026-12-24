@@ -60,7 +60,9 @@ new offers after each fetch that found some.
 - **Summary e-mail** after each fetch (fetch triggered by
   cron-job.org, GitHub's cron as a fallback; sent with Gmail SMTP), listing the
   offers that fetch added, best one in the subject, each with a one-tap
-  *Aplikowałem* link (`?offer=…&mark=applied`, sets Applied with Undo). The 11:00
+  *Aplikowałem* link (`?offer=…&mark=applied`, sets Applied with Undo) and, in e-mails of up to
+  30 offers, one-tap reasons for not applying (`&mark=skip&reason=rate`, table `offer_skips`). The Monday
+  report asks which applications got a reply (`&mark=interview` / `rejected`). The 11:00
   and 18:00 e-mails always go out; a fast run's only when it found something. The
   full fetches rescore stored offers, so freshness and the stale-offer penalty stay current. If the fetch fails before it records
   anything, the e-mail lists offers first seen in the last 24 h instead and says

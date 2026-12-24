@@ -78,8 +78,8 @@ export function OffersPage() {
   const { persistent } = useDataSource()
   const { load, seen, retry, refresh, promote, updateOffer, getOffer } = useDashboard()
   const { changeStatus } = useTracking(getOffer, updateOffer)
-  // ?mark=applied from the e-mail: the offer in ?offer= is marked Applied once it has loaded.
-  const markApplied = useRef(markFrom(location.search) === 'applied')
+  // ?mark=… from an e-mail: the offer in ?offer= takes that status once it has loaded.
+  const pendingMark = useRef(markFrom(location.search))
   const [filters, setFilters] = useState<Filters>(() => initialFilters(persistent))
   const [sheet, setSheet] = useState<SheetName | null>(null)
   // A sheet's chunk loads on its first open; it then stays mounted, so closing can animate.
@@ -90,7 +90,7 @@ export function OffersPage() {
 
   useEffect(clearView, [])
   // ?company=…&decision=… from the Monday e-mail: approve or skip a found company, once.
-  const { decideCompany } = useDataSource()
+  const { decideCompany, saveSkipReason } = useDataSource()
   const toast = useToast()
   useEffect(() => {
     const decision = companyDecisionFrom(location.search)
@@ -205,15 +205,19 @@ export function OffersPage() {
     }
     if (!selected || promotedFor.current === selectedId) return
     promotedFor.current = selectedId
-    if (markApplied.current) {
-      markApplied.current = false
+    const mark = pendingMark.current
+    if (mark) {
+      pendingMark.current = null
       clearMark()
       // Optimistic with "Status: Applied · Undo", like choosing it in the details.
-      changeStatus(selected.external_id, 'APPLIED')
+      changeStatus(selected.external_id, mark.status)
+      if (mark.reason) {
+        saveSkipReason?.(selected.external_id, mark.reason).catch(() => toast.show({ message: t.toast.reasonFailed }))
+      }
       return
     }
     if ((selected.application_status ?? 'TO_REVIEW') === 'TO_REVIEW') promote(selected)
-  }, [selectedId, selected, promote, changeStatus])
+  }, [selectedId, selected, promote, changeStatus, saveSkipReason, toast, t])
 
   const ready = dashboard != null
   useEffect(() => {
