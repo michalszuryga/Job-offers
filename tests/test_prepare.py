@@ -25,6 +25,8 @@ FACTS = {"candidate": {}, "facts": [{"id": "api", "text": "API testing"}, {"id":
     ("Tryb pracy: zdalnie z terytorium Polski / hybrydowo (do ustalenia)", None),
     ("Our partner is looking for a QA Lead based in Turkey. This is", "kraj spoza Polski"),
     ("Candidates must be based in Poland", None),
+    ("Our partner is looking for a QA Lead based in Turkey. Applicants must reside in one of the eligible "
+     "countries: Armenia, Croatia, Poland, Serbia or Turkey.", None),
     ("Must be based in Europe. Bachelor's degree", None),
 ])
 def test_blockers_in_the_description(text, label):
