@@ -444,6 +444,31 @@ class JobStore:
                 (applied_rate, notice_period, external_id),
             )
 
+    def offers_to_analyze(self, days, limit):
+        """New visible offers still to decide on that `prepare` hasn't judged, best first."""
+        with self._connect() as conn:
+            return self._query_dicts(
+                conn,
+                "SELECT external_id, url, title, company, source, location, contract, salary_min, salary_max, "
+                "salary_currency, salary_period, remote_hint, application_status, score, description FROM jobs "
+                "WHERE COALESCE(rejected, 0)=0 AND ai_analysis IS NULL "
+                "AND COALESCE(application_status, 'TO_REVIEW') IN ('TO_REVIEW', 'REVIEW', 'INTERESTED') "
+                f"AND first_seen_at >= {self._ago(days, 'days')} ORDER BY score DESC LIMIT {int(limit)}",
+            )
+
+    def applied_projects(self, days=60):
+        """[{id, title, company, project}]: judged offers applied to lately, to spot the same
+        project posted again by another agency."""
+        with self._connect() as conn:
+            rows = self._query_dicts(
+                conn,
+                "SELECT title, company, ai_analysis FROM jobs WHERE applied_at IS NOT NULL AND ai_analysis IS NOT NULL "
+                f"AND applied_at >= {self._ago(days, 'days')}",
+            )
+        found = [(r, json.loads(r["ai_analysis"]).get("project")) for r in rows]
+        return [{"id": f"P{n}", "title": r["title"], "company": r["company"], "project": project}
+                for n, (r, project) in enumerate(found, 1) if project]
+
     def save_ai_analysis(self, external_id, analysis: dict):
         with self._connect() as conn:
             self._exec(

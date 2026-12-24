@@ -10,6 +10,7 @@ from email.message import EmailMessage
 from html import escape
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
+from .blockers import find_blockers
 from .rescore import AGGREGATORS
 
 # The summary step runs straight after the fetch. A last fetch older than this
@@ -154,6 +155,9 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         return (f"Pośrednik ({source}): znajdź ofertę na stronie kariery firmy i aplikuj tam"
                 if source in AGGREGATORS else "")
 
+    def warnings(row):
+        return [f"{what}: „{phrase}”" if phrase else what for what, phrase in find_blockers(row)]
+
     def applied_link(row):
         # Opens the offer in the app and marks it Applied (web ?mark=applied), one tap.
         return app_link(app_url, offer=_offer_id(row), mark="applied") if app_url else ""
@@ -176,6 +180,7 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
                          + (f" · {salary}" if salary else "") + f"\n   {row.get('url')}")
             if row.get("remote_hint"):
                 lines.append(f"   „{row['remote_hint']}”")
+            lines.extend(f"   ⛔ {w}" for w in warnings(row))
             if middleman(row):
                 lines.append(f"   ⚠️ {middleman(row)}")
             if cv_line(row):
@@ -198,6 +203,8 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         extra = ""
         if row.get("remote_hint"):
             extra += f'<br><span style="color:#586074;font-style:italic">„{escape(row["remote_hint"])}”</span>'
+        for warning in warnings(row):
+            extra += f'<br><span style="color:#A33A2C;font-size:13px">⛔ {escape(warning)}</span>'
         if middleman(row):
             extra += f'<br><span style="color:#9A5B00;font-size:13px">⚠️ {escape(middleman(row))}</span>'
         if cv_line(row) or app_url:
@@ -252,7 +259,7 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
     return subject, text, html
 
 
-def send_email(subject, text, html):
+def send_email(subject, text, html, attachments=()):
     user = os.environ.get("SMTP_USER")
     password = os.environ.get("SMTP_PASSWORD")
     if not (user and password):
@@ -263,6 +270,8 @@ def send_email(subject, text, html):
     message["To"] = os.environ.get("SUMMARY_TO") or user
     message.set_content(text)
     message.add_alternative(html, subtype="html")
+    for path in attachments:
+        message.add_attachment(path.read_bytes(), maintype="application", subtype="pdf", filename=path.name)
     host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
     with smtplib.SMTP_SSL(host, int(os.environ.get("SMTP_PORT", "465")), timeout=30) as smtp:
         smtp.login(user, password)
