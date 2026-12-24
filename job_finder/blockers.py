@@ -77,6 +77,9 @@ def _office(text):
 
 
 def _residence(text):
+    # Jobgether names one country up front and lists the others it accepts further down.
+    if re.search(r"(?:eligible\s+countries|\breside\s+in|\bopen\s+to)\b[^.]{0,250}\bPoland\b", text, re.I):
+        return None
     for m in _RESIDENCE.finditer(text):
         if not _FROM_POLAND.search(text[m.start():m.end() + 60]):
             return "kraj spoza Polski", _snippet(text, m.start(), m.start("where") + 20, margin=10)
