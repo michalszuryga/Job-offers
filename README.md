@@ -22,12 +22,11 @@ after each fetch that found some.
   facts about the owner: how many are met, which are missing, what rules the offer out. The
   verdict (good, partial or weak fit) is counted by code from facts that exist, not guessed.
 - **Tailored CV:** made for strong offers by itself and for any other on one tap, in the e-mail or
-  the web app. Claude only proposes sentences: code lets in those whose words, deeds, numbers and limits
-  the facts or the base CV back, and a second reading looks for what code can't see. The e-mail
-  lists the new sentences, to read before sending. Runs on the owner's own computer
+  the web app. Claude only picks: it answers with the numbers of sentences the owner has approved, and
+  code puts those into the CV word for word, so nothing made up can get in. Runs on the owner's own computer
   ([docs/LAPTOP.md](docs/LAPTOP.md)); the PDF comes by e-mail and in the web app.
 - **CV variants:** `python -m job_finder.cli cv-variants` builds ready-made CVs for the profiles in
-  `config/cv_variants.yaml` (manual + API, automation, EU / public sector) with the same check, into
+  `config/cv_variants.yaml` (manual + API, automation, EU / public sector) the same way, into
   `../CV/variants/<key>/<name> CV.pdf`. Each offer in the e-mail says which one to send.
 - **Weekly report** (Mondays at 11:00, `notify-weekly`): new and good offers, median time
   from publication to JOffers (per source; date-only boards and a new source's backlog
@@ -173,11 +172,11 @@ python -m job_finder.cli tailor-cv "<offer URL>"    # one CV now, for a stored o
 ```
 
 Both run locally through the Claude Code CLI (`claude -p`, your subscription — no API key, no
-tools). The base CV (`cv.html`) and the facts (`facts.yaml`) live in a folder outside this repo
-(`../CV`, or `JOFFERS_CV_DIR`). Each CV gets a folder of its own,
+tools). The base CV (`cv.html`), the approved sentences (`sentences.yaml`) and the facts (`facts.yaml`)
+live in a folder outside this repo (`../CV`, or `JOFFERS_CV_DIR`). Each CV gets a folder of its own,
 `<cv dir>/tailored/<company> - <title>/`, with `<name> CV.pdf` (headless Chrome), the `.html` and
-`notes.md`: the new sentences, what changed, what the offer asks for that the CV doesn't have, and which
-sentences were refused. A stored offer's CV also appears in the web app; its status does not change.
+`notes.md`: what was moved or left out, and what the offer asks for that the CV doesn't have. A stored
+offer's CV also appears in the web app; its status does not change.
 
 How a CV is kept honest, and how to run `prepare` every few minutes: [docs/LAPTOP.md](docs/LAPTOP.md).
 Separately, every offer e-mail warns (⛔, plain rules, no AI) about a required language,
@@ -193,7 +192,8 @@ exposed. Enable *Settings → Pages → Source: GitHub Actions*, add repository 
 Access is limited to users listed in `app_members`. The app never creates an account: add yours in
 the Supabase dashboard (*Authentication → Users*) and let it in with
 `insert into public.app_members (user_id) select id from auth.users where email = 'you@example.com';`.
-In Supabase Auth set the Site URL to the Pages URL and turn off new sign-ups.
+In Supabase Auth set the Site URL to the Pages URL, add the same URL with `**` at the end to the
+Redirect URLs (a sign-in link asked for on an offer's page leads back to that page) and turn off new sign-ups.
 
 In Supabase *Authentication → Email Templates → Magic Link*, add a line under the
 link: `Or enter this code: {{ .Token }}`. An app installed to the iOS home screen
@@ -205,9 +205,6 @@ private beta (which reveals whether an address has an account; accepted for the 
 The privacy page (`/privacy`) and "Request access" show the data controller and a
 contact address: repository variables `CONTROLLER_NAME` and `CONTACT_EMAIL`, which
 default to the owner's in `web-pages.yml`.
-
-**Dashboard** — Streamlit Community Cloud, entrypoint `streamlit_app.py`, with
-`DATABASE_URL` set under *App settings → Secrets*.
 
 **Scheduled fetch** — `.github/workflows/daily-fetch.yml`. In the GitHub repo
 settings add:

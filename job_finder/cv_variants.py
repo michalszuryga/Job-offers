@@ -1,8 +1,8 @@
-"""Ready-made CV variants and which one fits an offer (week 4: apply in minutes).
+"""Ready-made CV variants and which one fits an offer.
 
-The variants are built locally with tailor-cv's prompt and integrity check (nothing
-invented), from a short "focus" description instead of a real offer, and kept next to
-cv.html in ../CV/variants/ (outside the public repo). The e-mail then names one per offer.
+The variants are built locally the way tailor-cv does it, from approved sentences only, with a
+short "focus" description instead of a real offer, and kept next to cv.html in ../CV/variants/
+(outside the public repo). The e-mail then names one per offer.
 """
 
 import json

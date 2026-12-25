@@ -281,11 +281,10 @@ export const pl: Messages = {
   },
   cv: {
     heading: 'CV pod tę ofertę',
-    hint: 'Tylko z potwierdzonych przez Ciebie faktów. Trwa kilka minut, a gdy będzie gotowe, przyjdzie e-mail.',
+    hint: 'Tylko z zatwierdzonych przez Ciebie zdań, słowo w słowo. Trwa kilka minut, a gdy będzie gotowe, przyjdzie e-mail.',
     make: 'Zrób CV',
     requested: 'W kolejce. Gdy PDF będzie gotowy, przyjdzie e-mail. Jeśli komputer, który robi CV, jest wyłączony, zaczeka.',
     ready: 'Gotowe do wysłania',
-    readFirst: 'Gotowe. Zanim wyślesz, przeczytaj niżej nowe zdania.',
     save: 'Zapisz PDF',
     again: 'Zrób jeszcze raz',
     failed: 'Nie udało się zrobić CV.',
@@ -302,7 +301,6 @@ export const pl: Messages = {
     copy: 'Kopiuj',
     copied: 'Skopiowano wiadomość',
     copyFailed: 'Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie.',
-    check: (names) => `Sprawdź przed wysłaniem. W Twoich faktach nie ma: ${names}.`,
   },
   outcome: { question: 'Jest odpowiedź?', applied: (ago) => `Wysłane ${ago}`, interview: 'Rozmowa', rejected: 'Odmowa' },
   shortcuts: {

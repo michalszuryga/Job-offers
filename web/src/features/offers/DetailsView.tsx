@@ -218,7 +218,7 @@ export function DetailsView({
         <Outcome offer={offer} onStatus={onStatus} />
         {onRequestCv && !sent && <CvCard offer={offer} version={version} error={cvError} onRequest={onRequestCv} />}
         {details?.analysis?.message && !sent && (
-          <MessageCard text={details.analysis.message} check={details.analysis.messageCheck} />
+          <MessageCard text={details.analysis.message} />
         )}
         <TrackingForm offer={offer} onStatus={onStatus} onSave={(notes) => saveNotes(id, notes)} />
         {current !== 'error' && <Description text={details ? (details.description ?? '') : null} clamp={!wide} />}

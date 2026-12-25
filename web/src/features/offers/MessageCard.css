@@ -16,21 +16,6 @@
   font-weight: var(--fw-bold);
 }
 
-.message__check {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: var(--space-2);
-  color: var(--warning);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  font-weight: var(--fw-sm);
-}
-
-/* 16 px icon on an 18 px line. */
-.message__check-icon {
-  margin-block-start: 1px;
-}
-
 .message__text {
   max-inline-size: var(--measure);
   white-space: pre-line;

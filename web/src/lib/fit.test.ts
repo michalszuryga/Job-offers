@@ -29,17 +29,15 @@ describe('what Python wrote', () => {
         { text: 'Cypress', core: false, covered: 'maybe' },
         { core: true },
       ],
-      nice: ['Jira'], same_as: 'QA Engineer — Acme', message: 'Hello', message_check: ['Selenium', 7, ''], cv_error: 'No Chrome. ',
+      nice: ['Jira'], same_as: 'QA Engineer — Acme', message: 'Hello', cv_error: 'No Chrome. ',
     }))).toEqual({
       requirements: [
         { text: 'API testing', core: true, covered: 'yes' },
         { text: 'SQL', core: true, covered: 'partial' },
         { text: 'Cypress', core: false, covered: 'no' },
       ],
-      nice: ['Jira'], sameAs: 'QA Engineer — Acme', message: 'Hello', messageCheck: ['Selenium'], cvError: 'No Chrome.',
+      nice: ['Jira'], sameAs: 'QA Engineer — Acme', message: 'Hello', cvError: 'No Chrome.',
     })
-    // Analyses stored before the check existed.
-    expect(parseAnalysis('{"message": "Hello"}')?.messageCheck).toEqual([])
     expect(parseAnalysis(null)).toBeNull()
   })
 

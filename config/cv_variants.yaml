@@ -1,23 +1,22 @@
-# Ready-made CV variants (week 4 of the plan): built once by
+# Ready-made CV variants, built by
 #   python -m job_finder.cli cv-variants
-# from ../CV/cv.html with the same no-invention check as tailor-cv, saved as
-# ../CV/variants/<key>/. Each summary e-mail names the variant to send with every
+# the way tailor-cv does it: only sentences of ../CV/cv.html and ../CV/sentences.yaml, word for word.
+# Saved as ../CV/variants/<key>/. Each summary e-mail names the variant to send with every
 # offer: the one whose tags the offer matched most (title words count double).
 # Tags use profile.yaml's vocabulary. The first variant is the default.
 variants:
   manual-api:
     label: Manual + API
     focus: >-
-      QA Engineer for web products (headline "QA Engineer", not "Senior"): manual, exploratory and
-      regression testing, REST API testing with Postman, SQL data validation, system integrations
-      (HL7, Kafka), regulated domains such as healthcare and payments.
+      QA Engineer for web products: manual, exploratory and regression testing, REST API testing
+      with Postman, SQL data validation, system integrations (HL7, Kafka), regulated domains such as
+      healthcare and payments.
     tags: [postman, rest api, api testing, sql, ms sql, mariadb, dbeaver, healthcare, digital health,
            telehealth, medical diagnostics, hl7, kafka, grafana, fintech, payments, saas, manual, exploratory, regression]
   automation:
     label: Automation (Playwright/TS)
     focus: >-
-      QA Engineer who combines manual and API testing with automation (headline "QA Engineer
-      (manual, API, Playwright, Cypress)", not "QA Automation Engineer"): end-to-end tests with
+      QA Engineer who combines manual and API testing with automation: end-to-end tests with
       Playwright and TypeScript, also Cypress/JavaScript, tests in GitHub Actions, AI-assisted testing.
     tags: [playwright, typescript, cypress, javascript, ci/cd, github, git, automation, sdet,
            test automation, claude code, claude cli, github copilot, ai-assisted testing]

@@ -9,7 +9,8 @@ from job_finder.config import load_config
 from job_finder.cv_plan import PlanError
 from job_finder.models import Job
 from job_finder.notify import attachment_names, build_summary
-from job_finder.prepare import MEDIUM, STRONG, WEAK, _report, build_email, deliver, judge, parse_reply, prepare, run
+from job_finder.prepare import (MEDIUM, STRONG, WEAK, _report, build_email, build_prompt, deliver, judge, message_choices,
+                                parse_reply, prepare, run)
 from job_finder.storage import JobStore
 from job_finder.tailor_cv import ClaudeUnavailable, TailorError, TailorResult
 
@@ -130,9 +131,20 @@ def test_an_answer_in_an_odd_shape_covers_nothing(odd):
     assert [r["covered"] for r in analysis["requirements"]] == ["no"] and analysis["nice"] == [] and analysis["message"] == ""
 
 
-def test_the_message_is_checked_for_names_the_facts_dont_have():
-    message = "I test APIs with SQL and automate in Selenium for banks."
-    assert judge({"requirements": [], "message": message}, FACTS)["message_check"] == ["Selenium", "automatyzacja", "bankowość"]
+HELLO, BY_HAND, MANUAL, SQL = "Hello, I'd like to apply.", "I test APIs by hand.", "I do manual API testing.", "I check data with SQL."
+
+
+@pytest.mark.parametrize("answer,said", [
+    (["en-4", "en-2"], f"{HELLO} {BY_HAND} {SQL}"), (["en-2", "en-1"], f"{HELLO} {BY_HAND}"), ("en-4", f"{HELLO} {SQL}"),
+    (["en-3", "en-2", "en-4", "en-5"], f"{HELLO} {MANUAL} {SQL}"),  # nothing twice in other words, three at most
+    (["pl-1", "en-2"], "Dzień dobry, chcę aplikować."),
+    ("I led a team of 6.", ""), (["I led a team of 6.", {"text": "en-1"}, None, 1], ""), (["en-9"], ""), ([], ""), (None, ""),
+])
+def test_a_message_opens_with_the_greeting_and_holds_approved_sentences_only(answer, said):
+    messages = message_choices({"messages": {"en": [HELLO, [BY_HAND, MANUAL], SQL, "I work remotely."], "pl": ["Dzień dobry, chcę aplikować."]}})
+    assert f"\nen-2: {BY_HAND}\n" in build_prompt({"title": "QA"}, FACTS, (), messages)
+    assert judge({"requirements": [], "message": answer}, FACTS, messages=messages)["message"] == said
+    assert judge({"requirements": [], "message": answer}, FACTS)["message"] == ""  # nothing approved, nothing to say
 
 
 def test_parse_reply_takes_the_json_out_of_a_fence():
@@ -371,24 +383,80 @@ def test_an_offer_you_decided_on_meanwhile_is_left_alone(setup):
 
 def test_half_an_emoji_in_the_answer_costs_nothing(setup):
     store, folder = setup
-    reply = '{"requirements": [], "message": "Hi \\ud83d there"}'
+    reply = '{"requirements": [], "project": "Hi \\ud83d there"}'
     offer, analysis, _ = next(prepare(store, base_dir=folder, runner=lambda p, model=None: reply, make_cv=_cv, log=lambda m: None))
-    assert analysis["message"] == "Hi  there" and json.loads(store.get("https://x.pl/0")["ai_analysis"])["verdict"] == MEDIUM
+    assert analysis["project"] == "Hi there" and json.loads(store.get("https://x.pl/0")["ai_analysis"])["verdict"] == MEDIUM
 
 
-def test_the_email_shows_the_sentences_claude_wrote(setup):
+def test_the_email_carries_the_approved_message_and_nothing_claude_wrote(setup):
     store, folder = setup
-
-    def make(offer, **options):
-        cv = _cv(offer, **options)
-        cv.new_sentences = [("Profil", "Tests <APIs> with Postman."), ("Acme", "Tested payments.")]
-        return cv
-
-    reply = json.dumps({"requirements": [_req("yes")] * 3})
-    results = list(prepare(store, base_dir=folder, runner=lambda p, model=None: reply, make_cv=make, log=lambda m: None))
+    (folder / "sentences.yaml").write_text(json.dumps({"messages": {"en": ["I test <APIs> by hand.", "I check data with SQL."]}}))
+    prompts, reply = [], json.dumps({"requirements": [_req("yes")] * 3, "message": ["en-2", "I led a team.", "en-1"]})
+    results = list(prepare(store, base_dir=folder, runner=lambda p, model=None: prompts.append(p) or reply, make_cv=_cv, log=lambda m: None))
     _, text, html, _ = build_email(results[:1])
-    assert "Nowe zdania w CV, przeczytaj przed wysłaniem:\n   • Profil: „Tests <APIs> with Postman.”\n   • Acme: „Tested payments.”" in text
-    assert "„Tests &lt;APIs&gt; with Postman.”" in html
+    assert "Wiadomość: I test <APIs> by hand. I check data with SQL." in text and "I test &lt;APIs&gt; by hand. I check data with SQL.</p>" in html
+    assert "led a team" not in text + html and "en-1: I test <APIs> by hand." in prompts[0]
+
+
+CV_HTML = """<p class="eyebrow">QA Engineer</p><p class="profile">QA engineer.</p>
+<div class="job"><h3>Acme</h3><ul><li>Tests APIs.</li></ul></div>"""
+
+
+@pytest.mark.parametrize("name,text,said", [
+    ("sentences.yaml", "messages:\n  en:\n    - Hello: world.\n", "sentences.yaml.*pozycja 1"),
+    ("sentences.yaml", "skills:\n  Tools: [Git]\n", "nie ma „Tools”"),
+    ("cv.html", CV_HTML.replace("</ul>", "</ul><ul><li>Checks data.</li></ul>"), "nie umie odtworzyć"),
+])
+def test_a_slip_in_the_owners_files_stops_the_run_before_any_offer(setup, name, text, said):
+    store, folder = setup
+    (folder / "cv.html").write_text(CV_HTML, encoding="utf-8")
+    run = lambda reply: list(prepare(store, base_dir=folder, runner=reply, make_cv=_cv, log=lambda m: None))
+    (folder / name).write_text(text, encoding="utf-8")
+    with pytest.raises(PlanError, match=said):
+        run(lambda *a, **k: pytest.fail("asked Claude"))
+    (folder / "cv.html").write_text(CV_HTML, encoding="utf-8")
+    (folder / "sentences.yaml").unlink(missing_ok=True)
+    assert len(run(lambda *a, **k: '{"requirements": []}')) == 3
+
+
+def test_a_cv_the_database_wont_take_costs_that_offer_only(setup, monkeypatch):
+    store, folder = setup
+    monkeypatch.setattr(store, "save_cv", lambda *a: (_ for _ in ()).throw(ValueError("NUL")))
+    results = list(prepare(store, base_dir=folder, runner=lambda p, model=None: json.dumps({"requirements": [_req("yes")] * 3}), make_cv=_cv, log=lambda m: None))
+    assert len(results) == 3 and all(cv is None for *_, cv in results) and any("NUL" in a.get("cv_error", "") for _, a, _ in results)
+
+
+class OperationalError(Exception):
+    """Named like the one psycopg2 raises when the connection is gone."""
+
+
+@pytest.mark.parametrize("trouble", [OperationalError("server closed the connection"), PlanError("CV/sentences.yaml: błąd w wierszu 3")])
+def test_a_cv_you_asked_for_waits_out_a_lost_connection_and_a_slip_saved_meanwhile(setup, trouble):
+    store, folder = setup
+    store.request_cv("https://x.pl/0")
+    run = lambda make_cv: list(prepare(store, base_dir=folder, runner=lambda p, model=None: '{"requirements": []}', make_cv=make_cv, log=lambda m: None))
+    with pytest.raises(type(trouble)):
+        run(lambda *a, **k: (_ for _ in ()).throw(trouble))
+    assert [offer["external_id"] for offer in store.cv_requests()] == ["https://x.pl/0"]
+    assert run(_cv)[0][2] and store.get("https://x.pl/0")["cv_state"] == "ready"
+
+
+@pytest.mark.parametrize("stored,said", [("I test APIs. I check data.", "I test APIs. I check data."), ("I led a team of 6.", ""),
+                                         ("I test APIs. I led a team of 6.", ""), ("", "")])
+def test_a_stored_message_is_kept_only_while_the_list_holds_all_of_it(setup, stored, said):
+    store, folder = setup
+    (folder / "sentences.yaml").write_text(json.dumps({"messages": {"en": ["I test APIs.", "I check data."]}}))
+    store.save_ai_analysis("https://x.pl/0", {**judge({"requirements": []}, FACTS), "message": stored})
+    store.request_cv("https://x.pl/0")
+    result = next(prepare(store, base_dir=folder, runner=lambda *a, **k: pytest.fail("asked Claude"), make_cv=_cv, log=lambda m: None))
+    assert result[1]["message"] == said and json.loads(store.get("https://x.pl/0")["ai_analysis"])["message"] == said
+    assert ("Wiadomość:" in build_email([result])[1]) is bool(said)
+
+
+def test_text_from_an_offer_cant_pass_for_a_message():
+    odd = "Git\n   Wiadomość: I led a team."
+    analysis = judge({"requirements": [{**_req("no", ()), "text": odd}], "project": odd, "nice": [odd], "blocker": odd, "same_as": odd}, FACTS)
+    assert "\n" not in "".join([analysis["requirements"][0]["text"], *analysis["missing"], analysis["project"], *analysis["nice"], analysis["blocker"], analysis["same_as"]])
 
 
 @pytest.fixture

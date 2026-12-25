@@ -52,7 +52,7 @@ the way the author does today.
 
 ## Later ideas
 - [x] AI-assisted offer analysis and tailored CV generation (`prepare`, docs/LAPTOP.md): a verdict against the
-  owner's fact bank, a CV per offer on request or for strong matches, every sentence checked against the facts
+  owner's fact bank, a CV per offer on request or for strong matches, made only of sentences the owner approved
 - [ ] Which CVs and which verdicts get replies: the outcomes are recorded (Interview / Rejected) and the weekly report
   compares them with and without a tailored CV; by verdict is still to do. Needs about 30 applications to say anything
 - [ ] Application assistant with human approval before anything is sent

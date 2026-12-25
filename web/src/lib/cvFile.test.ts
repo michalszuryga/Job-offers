@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hasNewSentences, parseNotes } from './cvFile'
+import { parseNotes } from './cvFile'
 
 test('the notes come back as headings with their items, without the title and the link', () => {
   const notes = `# QA Engineer — Acme
@@ -30,11 +30,4 @@ https://board.test/acme
     },
   ])
   expect(parseNotes('')).toEqual([])
-})
-
-test('sentences to read before sending are told from a CV that has none', () => {
-  const notes = (items: string) => parseNotes(`## Nowe zdania, przeczytaj przed wysłaniem\n${items}\n\n## Zmiany\n- Profil\n`)
-  expect(hasNewSentences(notes('- Profil: „Tests APIs.”\n- Acme: „Tested payments.”'))).toBe(true)
-  expect(hasNewSentences(notes('- brak'))).toBe(false)
-  expect(hasNewSentences(parseNotes('## Zmiany\n- Profil\n'))).toBe(false)
 })

@@ -38,7 +38,7 @@ export function offer(id: string, title: string, company: string, score: number 
 export function analysed(
   verdict: 'strong' | 'medium' | 'weak',
   requirements: [text: string, covered: 'yes' | 'partial' | 'no', core?: boolean][],
-  more: { blocker?: string; nice?: string[]; same_as?: string; message?: string; message_check?: string[]; cv_error?: string } = {},
+  more: { blocker?: string; nice?: string[]; same_as?: string; message?: string; cv_error?: string } = {},
 ) {
   const missing = requirements.filter(([, covered]) => covered === 'no').map(([text]) => text)
   return {
@@ -138,8 +138,6 @@ export interface MockOptions {
   failCvRequest?: boolean
   // What the file of a ready CV holds.
   cvText?: string
-  // The sentences its notes list as new; none by default.
-  cvSentences?: string[]
   // Every board answered in the last run, so the list has nothing to warn about.
   healthy?: boolean
 }
@@ -156,12 +154,9 @@ export interface MockState {
 }
 
 export const CV_NAME = 'Jan Tester CV.pdf'
-const cvNotes = (sentences: string[] = ['brak']) => `# QA Engineer — Acme
+const CV_NOTES = `# QA Engineer — Acme
 
 https://board.test/acme
-
-## Nowe zdania, przeczytaj przed wysłaniem
-${sentences.map((text) => `- ${text}`).join('\n')}
 
 ## Zmiany
 - Profil zaczyna się od testów API
@@ -319,7 +314,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
     }
     if (path === '/rest/v1/offer_cvs') {
       return json(route, {
-        file_name: CV_NAME, pdf_base64: Buffer.from(options.cvText ?? '%PDF-1.4 stand-in').toString('base64'), notes: cvNotes(options.cvSentences),
+        file_name: CV_NAME, pdf_base64: Buffer.from(options.cvText ?? '%PDF-1.4 stand-in').toString('base64'), notes: CV_NOTES,
       })
     }
     if (path === '/rest/v1/rpc/save_skip_reason') {

@@ -377,12 +377,10 @@ export const en = {
   },
   cv: {
     heading: 'CV for this offer',
-    hint: 'Built only from facts you confirmed. It takes a few minutes, and an e-mail says when it is ready.',
+    hint: 'Built only from sentences you approved, word for word. It takes a few minutes, and an e-mail says when it is ready.',
     make: 'Make a CV',
     requested: 'In the queue. You get an e-mail when the PDF is ready; it waits if the computer that makes it is off.',
     ready: 'Ready to send',
-    // It has sentences written for this offer; the notes under the button list them.
-    readFirst: 'Ready. Read the new sentences below before you send it.',
     save: 'Save the PDF',
     again: 'Make it again',
     failed: "The CV couldn't be made.",
@@ -400,8 +398,6 @@ export const en = {
     copy: 'Copy',
     copied: 'Message copied',
     copyFailed: "Couldn't copy. Select the text instead.",
-    // Names in the draft that the owner's facts don't have (Analysis.messageCheck).
-    check: (names: string) => `Check before sending. Your facts don't mention: ${names}.`,
   },
   outcome: { question: 'Any answer?', applied: (ago: string) => `Applied ${ago}`, interview: 'Interview', rejected: 'Rejected' },
   // Keyboard triage on desktop (§4.7): the dialog behind ?, and the hints beside the list.

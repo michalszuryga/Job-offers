@@ -17,7 +17,7 @@ it everything else keeps working, and a CV you asked for waits in the queue.
    cd Job-offers && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
    ```
 
-3. Copy the `CV/` folder (it holds `cv.html` and `facts.yaml`) next to `Job-offers/`, directly from the
+3. Copy the `CV/` folder (it holds `cv.html`, `facts.yaml` and `sentences.yaml`) next to `Job-offers/`, directly from the
    old computer (AirDrop, USB, `scp`), never through Git.
 4. Put the settings in `Job-offers/.streamlit/secrets.toml`, which Git ignores:
 
@@ -54,12 +54,12 @@ it everything else keeps working, and a CV you asked for waits in the queue.
    meanwhile waits no longer than that. Each gets a verdict, and a strong one a CV as well, unless it repeats a
    project you applied to in the last 60 days (among the offers that have a verdict). An offer you applied to or
    turned down since the run began is skipped.
-3. An e-mail for each strong offer and each CV you asked for, as soon as it is done, with the PDF attached and the
-   new sentences listed. The same CVs wait in the web app (table `offer_cvs`).
+3. An e-mail for each strong offer and each CV you asked for, as soon as it is done, with the PDF attached. The
+   same CVs wait in the web app (table `offer_cvs`).
 
 When something goes wrong:
 
-- **A slip in `facts.yaml`:** nothing runs until it is fixed, and an e-mail says at once where it is.
+- **A slip in `facts.yaml` or `sentences.yaml`:** nothing runs until it is fixed, and an e-mail says at once where it is.
 - **Claude is signed out or over its limit, the database can't be reached:** an e-mail says so when nothing has
   worked for 3 hours, once a day at most. Offers wait for a later run, as long as they are at most three days old;
   CVs you asked for wait without a limit.
@@ -77,37 +77,41 @@ above. Without it, `auto` is step 6, `ustawienia` is step 4, and `stan` shows th
 
 Claude lists what the offer requires and names the fact that covers each item. The code then counts:
 a fact id that isn't in `facts.yaml` covers nothing, so experience can't be made up. To teach it
-something new about you, add a line to `CV/facts.yaml` (and to `cv.html`, if the CV should say it). Write it the way
-the CV should say it, with the exact verb: sentences are made of its words.
+something new about you, add a line to `CV/facts.yaml`. For the CV to say it, add a sentence to `CV/sentences.yaml`.
 
 ## How a CV is kept honest
 
-Claude never writes the CV. It proposes sentences with the ids of the facts behind them, and
-`job_finder/cv_plan.py` decides:
+Claude doesn't write a word of the CV. It gets the sentences you have approved, each under a number, and answers with
+numbers. `job_finder/cv_plan.py` puts those sentences into a copy of `cv.html`:
 
-- **Every word** of a new sentence comes from the facts of that same job, from the base CV or from a short list of
-  plain words (*test, check, system, together…*). Anything else is refused, so a tool, a domain or a
-  quality nobody confirmed can't slip in under a new name.
-- **What you did** must be the facts' own deed, done to the same thing: "viewed requests" doesn't cover "changed
-  requests". Only plain testing (*tested, checked, compared, reported…*) needs no such proof.
-- **Strong words** (*led, built, owned, main, every, daily…*), numbers, years and automation must be said of the same
-  thing in one of the facts. "Built a web app" doesn't cover "built a test framework".
-- **What others did proves nothing.** "Tests written by the developers" or "a friend who built the site" is no work of
-  yours, whoever the fact is about.
-- **Limits stay.** What a fact calls *once*, *helped* or *read only* can't be told without it.
-- **In the profile**, which speaks of the whole career, a sentence can't join things from different jobs, name more than
-  one employer, say *currently* of a past job or give a number of years to a tool or a domain.
-- A refused sentence gives way to the closest one of the base CV.
-- What passes is read once more by Claude, against the same facts, with a verdict for each sentence. One it doubts or
-  leaves out is refused too; when the answer can't be read, no new sentence gets in.
-- Employers, dates, roles, education, certificates and languages are copied from `cv.html` and compared
-  afterwards.
+- **Sentences** come from `cv.html` and `CV/sentences.yaml`, word for word. Any text in an answer is ignored.
+- A sentence listed under one job never appears under another, and of several wordings of one thing only one is used.
+- **Skills and the role name** come from the same two files.
+- Employers, dates, roles, education, certificates and languages stay as they are in `cv.html`: Claude can't change them.
+- **The finished page is read once more by the code.** A text that is in neither file, or a fixed part that differs by a
+  letter, stops the CV, and the e-mail says so.
 
-None of this is airtight. On made-up testers the code refused 119 of 120 false sentences written without knowing its
-rules, but only 47 of 73 aimed at its gaps. The second reading refused all 27 false ones the code had let in, and none
-of the 35 honest ones. The price is that the code also refuses honest sentences (31 of 66 there), and then the base
-CV's own wording stays. The false sentences the code refuses live in `tests/cv_claims.yaml`: a change to the rules
-must keep refusing them. The ones it let in are not there; only the second reading stopped those.
+So a CV needs no reading before you send it, as long as the sentences in the two files are true. Add one only after you
+have read it and could tell more about it in an interview. The file, with every part optional:
 
-So **read the new sentences before you send the CV**: `notes.md` next to each PDF starts with them. Below: what changed,
-what the offer asks for that the CV doesn't have, and every refused sentence with the reason.
+```yaml
+headlines: [Software Tester]        # role names, beside the one in cv.html
+openings:                           # the first sentence of the profile: who you are
+  - QA engineer with 8+ years of experience in software testing.
+profile:                            # the other ones; a list inside the list holds wordings of one thing
+  - ["Most of the work is manual API testing.", "Manual API testing is the main focus."]
+jobs:                               # by the short names from "jobs:" in facts.yaml
+  acme:
+    - ["API testing with Postman.", "Manual API testing of payment systems with Postman."]  # the first is in cv.html
+    - Validated payment data with SQL.
+skills:                             # by the groups of cv.html
+  Tools: [Git]
+messages:                           # by language: the draft message; the first one opens it, the rest keep this order
+  en: [I test payment APIs by hand.]
+```
+
+A sentence that says two of `cv.html`'s at once stands in two lists, beside each of them. Of two roles at one employer
+`acme` is the older and `acme+` the newer. Quotation marks keep a text with a colon in one piece, and in the `[a, b]` form one with a comma. A slip in one of the files
+stops the run before the first offer and is named with its place. The draft message is made the same way; without `messages`
+there is none.
+`notes.md` next to each PDF says what was moved or left out, and what the offer asks for that the CV doesn't have.

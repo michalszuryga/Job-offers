@@ -16,13 +16,6 @@ export function parseNotes(notes: string): NotesSection[] {
   return sections.filter((section) => section.items.length > 0)
 }
 
-// Whether the notes list sentences written for this offer. The checks aren't airtight, so the owner
-// reads those before the CV goes out.
-export function hasNewSentences(notes: NotesSection[]): boolean {
-  const written = notes.find(({ heading }) => heading.startsWith('Nowe zdania'))
-  return written !== undefined && written.items[0] !== 'brak'
-}
-
 // On a phone the share sheet, whose "Save to Files" puts the PDF where application forms look
 // for it; elsewhere a plain download. Must run straight from a tap, so the file is loaded first.
 export async function savePdf({ fileName, pdf }: OfferCv): Promise<void> {
