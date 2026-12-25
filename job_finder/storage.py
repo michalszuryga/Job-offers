@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import sqlite3
@@ -10,6 +11,9 @@ from .models import Job, canonical_job_url
 # Mirrored by web/src/lib/types.ts STATUSES and the allow-list in db/web_access.sql.
 # DISMISSED ("Not for me") is set from the web app's triage action.
 DEFAULT_STATUSES = ["TO_REVIEW", "REVIEW", "INTERESTED", "CV_GENERATED", "READY_TO_APPLY", "APPLIED", "INTERVIEW", "REJECTED", "WITHDRAWN", "DISMISSED"]
+# An application went out, whatever came of it (web: wasSent). The date alone doesn't say so: an
+# "Applied" that was taken back keeps it.
+SENT_STATUSES = ("APPLIED", "INTERVIEW", "REJECTED", "WITHDRAWN")
 
 # All timestamp columns are plain TEXT (matches how SQLite already stores
 # job.published_at.isoformat() etc.). SQLite's CURRENT_TIMESTAMP already
@@ -109,6 +113,13 @@ class JobStore:
                 "notice_period": "TEXT DEFAULT ''",
                 "applied_at": "TEXT",
                 "remote_hint": "TEXT DEFAULT ''",
+                # Why an offer may be a waste of time (blockers.find_blockers), as JSON [[what, phrase]].
+                "blockers": "TEXT DEFAULT ''",
+                # The verdict in short, as JSON: what a list needs without the whole ai_analysis.
+                "fit": "TEXT",
+                # The tailored CV: '' | requested (you asked for it) | ready | failed. The file is in offer_cvs.
+                "cv_state": "TEXT DEFAULT ''",
+                "cv_requested_at": "TEXT",
             }
             for column, definition in migrations.items():
                 if column not in existing:
@@ -132,9 +143,21 @@ class JobStore:
             self._exec(conn, "CREATE TABLE IF NOT EXISTS offer_skips ("
                              "external_id TEXT PRIMARY KEY, reason TEXT NOT NULL, title TEXT, company TEXT, "
                              f"source TEXT, score REAL, decided_at TEXT DEFAULT ({_NOW}))")
+            self._create_private_table(conn, "offer_cvs", "external_id TEXT PRIMARY KEY, file_name TEXT, "
+                                                          f"pdf_base64 TEXT, notes TEXT, created_at TEXT DEFAULT ({_NOW})")
             # Company names already looked up, so each is probed once.
             self._exec(conn, "CREATE TABLE IF NOT EXISTS ats_probes ("
                              f"company_key TEXT PRIMARY KEY, probed_at TEXT DEFAULT ({_NOW}))")
+
+    def _create_private_table(self, conn, name, columns):
+        """Supabase lets every API role read and write a new public table until row level security
+        is on, and the web app's key is public. So the two happen in one transaction."""
+        if self.backend == "postgres":
+            if self._exec(conn, "SELECT to_regclass(?)", (f"public.{name}",)).fetchone()[0]:
+                return
+        self._exec(conn, f"CREATE TABLE IF NOT EXISTS {name} ({columns})")
+        if self.backend == "postgres":
+            self._exec(conn, f"ALTER TABLE {name} ENABLE ROW LEVEL SECURITY")
 
     def offer_skips(self):
         with self._connect() as conn:
@@ -158,9 +181,10 @@ class JobStore:
                        (ats, slug, name, jobs, qa_jobs, board_name))
 
     def decide_ats(self, ats, slug, approve):
+        """False when there is no such candidate."""
         with self._connect() as conn:
-            self._exec(conn, f"UPDATE ats_companies SET status=?, decided_at={_NOW} WHERE ats=? AND slug=?",
-                       ("approved" if approve else "skipped", ats, slug))
+            return self._exec(conn, f"UPDATE ats_companies SET status=?, decided_at={_NOW} WHERE ats=? AND slug=?",
+                              ("approved" if approve else "skipped", ats, slug)).rowcount > 0
 
     def unprobed_companies(self, days=90, limit=40):
         """Company names from recent offers (rejected ones too: they still hire testers)
@@ -220,6 +244,13 @@ class JobStore:
         run["results"] = json.loads(run["results"] or "[]")
         return run
 
+    def new_ids_since(self, hours):
+        """The ids of new_since(), without downloading the offers themselves."""
+        with self._connect() as conn:
+            rows = self._query_dicts(conn, "SELECT external_id FROM jobs WHERE COALESCE(rejected, 0)=0 "
+                                           f"AND first_seen_at >= {self._ago(hours, 'hours')}")
+        return [row["external_id"] for row in rows]
+
     def new_since(self, hours):
         """Visible (not hard-rejected) offers first stored within the last N hours, best first."""
         with self._connect() as conn:
@@ -265,7 +296,7 @@ class JobStore:
 
     _UPSERT_COLUMNS = ("external_id,title,company,url,source,description,location,remote,contract,"
                        "salary_min,salary_max,salary_currency,salary_period,seniority,published_at,score,recency_score,"
-                       "matched_keywords,penalties,application_status,first_seen_at,last_seen_at,rejected,reject_reason,score_breakdown,remote_hint")
+                       "matched_keywords,penalties,application_status,first_seen_at,last_seen_at,rejected,reject_reason,score_breakdown,remote_hint,blockers")
 
     _CONFLICT_SET = """title=excluded.title, company=excluded.company, description=excluded.description,
                 location=excluded.location, remote=excluded.remote, contract=excluded.contract,
@@ -275,7 +306,7 @@ class JobStore:
                 recency_score=excluded.recency_score, matched_keywords=excluded.matched_keywords,
                 penalties=excluded.penalties, rejected=excluded.rejected,
                 reject_reason=excluded.reject_reason, score_breakdown=excluded.score_breakdown,
-                remote_hint=excluded.remote_hint"""
+                remote_hint=excluded.remote_hint, blockers=excluded.blockers"""
 
     # last_seen_at drives expiry, so only a real fetch may bump it — a rescore
     # after a config change must not make every stored offer look freshly seen.
@@ -283,8 +314,8 @@ class JobStore:
     _RESCORE_CONFLICT_CLAUSE = f"ON CONFLICT(external_id) DO UPDATE SET {_CONFLICT_SET}"
 
     # 20 values supplied per row, then the two server-side NOW() timestamps,
-    # then 4 more supplied values — see _upsert_params()'s 24-item tuple.
-    _UPSERT_ROW_TEMPLATE = "(" + ",".join(["?"] * 20) + f",{_NOW},{_NOW}," + ",".join(["?"] * 4) + ")"
+    # then 5 more supplied values — see _upsert_params()'s 25-item tuple.
+    _UPSERT_ROW_TEMPLATE = "(" + ",".join(["?"] * 20) + f",{_NOW},{_NOW}," + ",".join(["?"] * 5) + ")"
 
     _UPSERT_SQL = f"INSERT INTO jobs ({_UPSERT_COLUMNS}) VALUES {_UPSERT_ROW_TEMPLATE} {_UPSERT_CONFLICT_CLAUSE}"
 
@@ -299,6 +330,7 @@ class JobStore:
             job.application_status, int(getattr(job, "rejected", False)), getattr(job, "reject_reason", ""),
             json.dumps(getattr(job, "score_breakdown", {}), ensure_ascii=False),
             getattr(job, "remote_hint", "") or "",
+            json.dumps(job.blockers, ensure_ascii=False) if getattr(job, "blockers", None) else "",
         )
 
     def upsert(self, job: Job) -> bool:
@@ -361,8 +393,9 @@ class JobStore:
     def delete_expired(self, source, older_than_days=14):
         """Drop offers of `source` not seen on its listing for N days. Only
         untouched offers go: To review, Reviewed (merely opened) or Not for me
-        (DISMISSED), with no rate or notice period recorded. Anything you've acted on is kept, even
-        after the posting disappears."""
+        (DISMISSED), with no rate or notice period recorded. One you asked a CV for stays,
+        unless you turned it down. Anything else you've acted on is kept, even after the
+        posting disappears."""
         cutoff = self._ago(older_than_days, "days")
         statuses = ", ".join("?" * len(self.UNTOUCHED_STATUSES))
         with self._connect() as conn:
@@ -370,6 +403,7 @@ class JobStore:
                 conn,
                 f"DELETE FROM jobs WHERE source=? AND application_status IN ({statuses}) "
                 "AND COALESCE(applied_rate, '')='' AND COALESCE(notice_period, '')='' "
+                "AND (cv_requested_at IS NULL OR application_status='DISMISSED') "
                 f"AND last_seen_at < {cutoff}",
                 (source, *self.UNTOUCHED_STATUSES),
             )
@@ -444,17 +478,36 @@ class JobStore:
                 (applied_rate, notice_period, external_id),
             )
 
+    _TO_PREPARE = ("SELECT external_id, url, title, company, source, location, contract, salary_min, salary_max, "
+                   "salary_currency, salary_period, remote_hint, application_status, score, description, ai_analysis, "
+                   "cv_state FROM jobs ")
+    # How often Claude is asked about an offer whose answers can't be read.
+    ANALYSIS_TRIES = 3
+    # Statuses of an offer the owner still has to decide on.
+    UNDECIDED = ("TO_REVIEW", "REVIEW", "INTERESTED")
+
     def offers_to_analyze(self, days, limit):
         """New visible offers still to decide on that `prepare` hasn't judged, best first."""
         with self._connect() as conn:
             return self._query_dicts(
                 conn,
-                "SELECT external_id, url, title, company, source, location, contract, salary_min, salary_max, "
-                "salary_currency, salary_period, remote_hint, application_status, score, description FROM jobs "
-                "WHERE COALESCE(rejected, 0)=0 AND ai_analysis IS NULL "
-                "AND COALESCE(application_status, 'TO_REVIEW') IN ('TO_REVIEW', 'REVIEW', 'INTERESTED') "
+                self._TO_PREPARE +
+                f"WHERE COALESCE(rejected, 0)=0 AND (ai_analysis IS NULL OR ai_analysis IN ({', '.join('?' * (self.ANALYSIS_TRIES - 1))})) "
+                f"AND COALESCE(application_status, 'TO_REVIEW') IN {self.UNDECIDED} "
                 f"AND first_seen_at >= {self._ago(days, 'days')} ORDER BY score DESC LIMIT {int(limit)}",
+                [json.dumps({"attempts": n}) for n in range(1, self.ANALYSIS_TRIES)],
             )
+
+    def undecided(self, external_id):
+        """Whether the owner still has to decide on the offer."""
+        with self._connect() as conn:
+            row = self._exec(conn, "SELECT application_status FROM jobs WHERE external_id=?", (external_id,)).fetchone()
+        return bool(row) and (row[0] or "TO_REVIEW") in self.UNDECIDED
+
+    def note_failed_analysis(self, external_id, attempts):
+        """Claude's answer about this offer couldn't be read `attempts` times."""
+        with self._connect() as conn:
+            self._exec(conn, "UPDATE jobs SET ai_analysis=? WHERE external_id=?", (json.dumps({"attempts": attempts}), external_id))
 
     def applied_projects(self, days=60):
         """[{id, title, company, project}]: judged offers applied to lately, to spot the same
@@ -462,25 +515,68 @@ class JobStore:
         with self._connect() as conn:
             rows = self._query_dicts(
                 conn,
-                "SELECT title, company, ai_analysis FROM jobs WHERE applied_at IS NOT NULL AND ai_analysis IS NOT NULL "
-                f"AND applied_at >= {self._ago(days, 'days')}",
+                f"SELECT title, company, ai_analysis FROM jobs WHERE application_status IN {SENT_STATUSES} "
+                f"AND ai_analysis IS NOT NULL AND applied_at >= {self._ago(days, 'days')}",
             )
         found = [(r, json.loads(r["ai_analysis"]).get("project")) for r in rows]
         return [{"id": f"P{n}", "title": r["title"], "company": r["company"], "project": project}
                 for n, (r, project) in enumerate(found, 1) if project]
 
     def save_ai_analysis(self, external_id, analysis: dict):
+        requirements = analysis.get("requirements") or []
+        fit = {"verdict": analysis.get("verdict"), "met": sum(r["covered"] == "yes" for r in requirements),
+               "total": len(requirements), "missing": (analysis.get("missing") or [])[:4],
+               "blocker": analysis.get("blocker") or ""}
         with self._connect() as conn:
             self._exec(
                 conn,
-                f"UPDATE jobs SET ai_analysis=?, analyzed_at={_NOW} WHERE external_id=?",
-                (json.dumps(analysis, ensure_ascii=False), external_id),
+                f"UPDATE jobs SET ai_analysis=?, fit=?, analyzed_at={_NOW} WHERE external_id=?",
+                (json.dumps(analysis, ensure_ascii=False), json.dumps(fit, ensure_ascii=False), external_id),
             )
 
-    def save_tailored_cv(self, external_id, path):
+    def request_cv(self, external_id):
+        """What the web app's "Make a CV" does (rpc request_cv, db/web_access.sql). An offer you had
+        turned down is back in the game."""
+        with self._connect() as conn:
+            self._exec(conn, f"UPDATE jobs SET cv_state='requested', cv_requested_at={_NOW}, application_status = "
+                             "CASE WHEN application_status='DISMISSED' THEN 'REVIEW' ELSE application_status END "
+                             "WHERE external_id=?", (external_id,))
+
+    _CV_WANTED = f"cv_state='requested' AND COALESCE(application_status, '') NOT IN {('DISMISSED', *SENT_STATUSES)}"
+
+    def cv_requests(self, limit=10):
+        """Offers you asked a CV for and haven't applied to or turned down since, the oldest request first."""
+        with self._connect() as conn:
+            return self._query_dicts(
+                conn, self._TO_PREPARE + f"WHERE {self._CV_WANTED} ORDER BY cv_requested_at LIMIT {int(limit)}")
+
+    def cv_wanted(self, external_id):
+        """Whether the CV you asked for is still of use."""
+        with self._connect() as conn:
+            return self._exec(conn, f"SELECT 1 FROM jobs WHERE external_id=? AND {self._CV_WANTED}",
+                              (external_id,)).fetchone() is not None
+
+    def save_cv(self, external_id, file_name, pdf, notes="", path=""):
+        """The tailored CV for the web app, and where its folder is on the computer that made it."""
         with self._connect() as conn:
             self._exec(
                 conn,
-                "UPDATE jobs SET tailored_cv_path=?, application_status='CV_GENERATED' WHERE external_id=?",
-                (path, external_id),
-            )
+                "INSERT INTO offer_cvs (external_id, file_name, pdf_base64, notes) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(external_id) DO UPDATE SET file_name=excluded.file_name, pdf_base64=excluded.pdf_base64, "
+                f"notes=excluded.notes, created_at={_NOW}",
+                (external_id, file_name, base64.b64encode(pdf).decode("ascii"), notes))
+            self._exec(conn, "UPDATE jobs SET cv_state='ready', tailored_cv_path=? WHERE external_id=?", (path, external_id))
+            row = self._exec(conn, "SELECT ai_analysis FROM jobs WHERE external_id=?", (external_id,)).fetchone()
+            analysis = json.loads(row[0] or "{}") if row else {}
+            if analysis.pop("cv_error", None):  # why an earlier try failed
+                self._exec(conn, "UPDATE jobs SET ai_analysis=? WHERE external_id=?",
+                           (json.dumps(analysis, ensure_ascii=False), external_id))
+            # Offers expire; their CVs must not stay behind.
+            self._exec(conn, "DELETE FROM offer_cvs WHERE external_id NOT IN (SELECT external_id FROM jobs)")
+
+    def fail_cv(self, external_id):
+        """An earlier CV for the offer, when there is one, stays the one to use."""
+        with self._connect() as conn:
+            self._exec(conn, "UPDATE jobs SET cv_state = CASE WHEN EXISTS (SELECT 1 FROM offer_cvs c "
+                             "WHERE c.external_id = jobs.external_id) THEN 'ready' ELSE 'failed' END WHERE external_id=?",
+                       (external_id,))

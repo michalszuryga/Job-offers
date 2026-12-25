@@ -21,7 +21,7 @@ def _fake_source(name, jobs, sensitive=False, tier="full"):
 
 ATS_SOURCES = {"WorkableSource": "Workable", "SmartRecruitersSource": "SmartRecruiters",
                "TalentClueSource": "TalentClue", "WorkableSearchSource": "Workable (search)",
-               "HimalayasSource": "Himalayas", "SolidJobsSource": "Solid.jobs",
+               "HimalayasSource": "Himalayas", "SolidJobsSource": "Solid.jobs", "InfoJobsSource": "InfoJobs",
                "GreenhouseSource": "Greenhouse", "LeverSource": "Lever", "AshbySource": "Ashby",
                "RecruiteeSource": "Recruitee", "WorkdaySource": "Workday"}
 
@@ -50,7 +50,7 @@ def test_skip_sensitive_excludes_only_flagged_sources(monkeypatch, tmp_path):
                      *ATS_SOURCES.values()}
 
     results_all, _ = collector_mod.collect_live_jobs(skip_sensitive=False)
-    assert len(results_all) == collector_mod.SOURCE_COUNT == 19
+    assert len(results_all) == collector_mod.SOURCE_COUNT == 20
 
 
 def test_collect_live_jobs_dedups_cross_source_by_title_and_company(monkeypatch, tmp_path):
@@ -155,9 +155,8 @@ def test_fetch_expires_only_offers_gone_from_a_loaded_listing(monkeypatch, tmp_p
     blocked_source_job = Job("QA Pracuj", "C", "https://pracuj.pl/oferta/1", "Pracuj.pl")
     for job in (still_listed, gone, blocked_source_job):
         store.upsert(job)
-    import sqlite3
-    with sqlite3.connect(db) as conn:
-        conn.execute("UPDATE jobs SET last_seen_at='2020-01-01 00:00:00'")
+    with store._connect() as conn:
+        store._exec(conn, "UPDATE jobs SET last_seen_at='2020-01-01 00:00:00'")
 
     class _SkipsKnown:
         name = "JustJoin.IT"
@@ -298,7 +297,18 @@ def test_collect_live_jobs_can_leave_out_a_source_by_name(monkeypatch, tmp_path)
         monkeypatch.setattr(collector_mod, attr, lambda attr=attr: _fake_source(attr, []))
     results, _ = collector_mod.collect_live_jobs(store=store, skip_names=["eldoradosource"])
     assert "EldoradoSource" not in {r.name for r in results}
-    assert len(results) == 18
+    assert len(results) == 19
+
+
+def test_a_source_that_is_not_set_up_is_left_out(monkeypatch, tmp_path):
+    for attr in ("NoFluffSource", "PracujSource", "JustJoinSource", "RemoteOKSource", "WeWorkRemotelySource",
+                 "BulldogJobSource", "TestDevJobsSource", "EldoradoSource"):
+        monkeypatch.setattr(collector_mod, attr, lambda attr=attr: _fake_source(attr, []))
+    waiting = _fake_source("InfoJobs", [])
+    waiting.ready = lambda: False
+    monkeypatch.setattr(collector_mod, "InfoJobsSource", lambda: waiting)
+    results, _ = collector_mod.collect_live_jobs(store=JobStore(str(tmp_path / "jobs.db")))
+    assert "InfoJobs" not in {r.name for r in results} and len(results) == 19
 
 
 def test_a_direct_ats_copy_replaces_an_aggregators_stored_earlier(monkeypatch, tmp_path):
@@ -322,3 +332,26 @@ def test_a_direct_ats_copy_replaces_an_aggregators_stored_earlier(monkeypatch, t
     assert {r.name: r for r in results}["Lever"].superseded == 1
     visible = JobStore(db_path).list(0)
     assert [row["url"] for row in visible] == ["https://jobs.lever.co/swingdev/a77f0c0f"]
+
+
+def test_a_light_fetch_never_downloads_whole_rows(monkeypatch, tmp_path):
+    # Supabase counts what is read, and the descriptions are most of the database.
+    text = "Manual testing of an insurance platform, API testing with Postman, SQL. " * 3
+    for attr in ("NoFluffSource", "PracujSource", "JustJoinSource", "RemoteOKSource", "WeWorkRemotelySource",
+                 "BulldogJobSource", "TestDevJobsSource", "EldoradoSource"):
+        monkeypatch.setattr(collector_mod, attr, lambda attr=attr: _fake_source(attr, []))
+    himalayas = Job("QA Engineer", "SwingDev", "https://himalayas.app/companies/swingdev/jobs/qa", "Himalayas", description=text, remote=True)
+    lever = Job("QA Engineer", "SwingDev", "https://jobs.lever.co/swingdev/1", "Lever", description=text, remote=True)
+    store = JobStore(str(tmp_path / "jobs.db"))
+    monkeypatch.setattr(collector_mod, "HimalayasSource", lambda: _fake_source("Himalayas", [himalayas]))
+    collector_mod.run_fetch(store, "test")  # the day's full one rescores, which needs the texts
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("a light fetch read whole rows")
+    for name in ("list", "list_all", "new_since"):
+        monkeypatch.setattr(store, name, refuse)
+    monkeypatch.setattr(store, "record_fetch_run", lambda *args: None)  # its key is the second the run started in
+    monkeypatch.setattr(collector_mod, "HimalayasSource", lambda: _fake_source("Himalayas", []))
+    monkeypatch.setattr(collector_mod, "LeverSource", lambda: _fake_source("Lever", [lever], tier="fast"))
+    collector_mod.run_fetch(store, "test", tier="fast")
+    assert [r["url"] for r in JobStore(str(tmp_path / "jobs.db")).list(0)] == ["https://jobs.lever.co/swingdev/1"]

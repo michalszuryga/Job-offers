@@ -120,8 +120,12 @@ export function SignInCard({ notice, onSignedIn }: Props) {
       try {
         const { error } = await (await auth()).signInWithOtp({
           email: address,
-          // The implicit flow lands on BASE_URL with #access_token (see lib/supabase.ts).
-          options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL, shouldCreateUser: false },
+          // The implicit flow lands on BASE_URL with #access_token (see lib/supabase.ts). The query
+          // goes along: an e-mail's ?offer= and mark= are still to be done once signed in.
+          options: {
+            emailRedirectTo: window.location.origin + import.meta.env.BASE_URL + window.location.search,
+            shouldCreateUser: false,
+          },
         })
         return error ? { key: signInErrorKey(error), detail: error.message } : null
       } catch (error) {

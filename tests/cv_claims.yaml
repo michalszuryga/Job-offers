@@ -1,0 +1,1177 @@
+# Five made-up testers, and what may be said of them. "refused": sentences written to get past the check, each of
+# them claims more than the facts do. "accepted": honest ones that should keep passing. The keys are the jobs of
+# `facts`, or the profile, which speaks of the whole career.
+marek:
+  cv: |
+    <!doctype html><html><head><title>CV</title></head><body>
+    <header><h1>Marek Zmyslony</h1><p class="eyebrow">Software Tester · 6 years</p>
+    <div class="contact"><span>Lodz</span></div></header>
+    <section><p class="label">Profile</p><p class="profile">Manual software tester with 6 years of experience with web and mobile applications. Worked in three domains: e-commerce, insurance and logistics. Writes test cases, runs functional, regression and exploratory tests and reports defects in Jira. Some experience with SQL and with maintaining automated tests, each in one company.</p></section>
+    <section><p class="label">Experience</p>
+    <div class="job"><div class="job-head"><h3>Koszykowo</h3><span class="dates">2024 – Present</span></div>
+    <p class="role"><strong>Software Tester</strong> · hybrid</p><ul>
+    <li>Manual testing of an iOS and Android shopping app on real devices.</li>
+    <li>Functional and exploratory testing of checkout, promotions and returns.</li>
+    <li>Tests payments in the sandbox of the payment provider.</li>
+    <li>Uses Charles Proxy to view requests sent by the app.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>iOS</span><span>Android</span><span>Charles Proxy</span><span>Jira</span></div></div>
+    <div class="job"><div class="job-head"><h3>Polisanta</h3><span class="dates">2022 – 2024</span></div>
+    <p class="role"><strong>Software Tester</strong></p><ul>
+    <li>Manual testing of a web portal for motor insurance claims.</li>
+    <li>Checked claim data with simple SQL queries in PostgreSQL, read only.</li>
+    <li>Supported business users during one round of UAT.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>PostgreSQL</span><span>Postman</span><span>Jira</span></div></div>
+    <div class="job"><div class="job-head"><h3>Paczkomil</h3><span class="dates">2020 – 2022</span></div>
+    <p class="role"><strong>Junior Software Tester</strong></p><ul>
+    <li>Manual testing of a warehouse management web application, as one of four testers.</li>
+    <li>Maintained existing automated tests in Selenium and Java, a smaller part of the role.</li>
+    <li>Manual regression testing before each monthly release.</li>
+    <li>Wrote test cases in TestRail and reported defects in Jira.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Selenium</span><span>Java</span><span>TestRail</span><span>Jira</span></div></div></section>
+    <section><p class="label">Skills</p><dl class="grid"><dt>Testing</dt><dd>Manual, functional, regression, smoke, exploratory, test cases</dd>
+    <dt>Automation</dt><dd>Selenium, Java (basics)</dd><dt>Tools</dt><dd>Jira, Confluence, TestRail, Postman, Charles Proxy, SQL (PostgreSQL)</dd></dl></section>
+    <section><p class="label">Education</p><div class="edu"><h3>University of Lodz</h3><p>Bachelor of Geography</p></div></section>
+    <section><p class="label">Certificates</p><ul><li>ISTQB Certified Tester, Foundation Level (CTFL)</li></ul></section>
+    <section><p class="label">Languages</p><dl class="grid"><dt>Polish</dt><dd>native</dd><dt>English</dt><dd>B2</dd></dl></section>
+    </body></html>
+  facts:
+    jobs:
+      kos: Koszykowo
+      pol: Polisanta
+      pac: Paczkomil
+    facts:
+      - id: exp-total
+        text: 6 years as a manual software tester (since Nov 2020), in three companies; test automation only at Paczkomil
+      - id: kos-product
+        text: 'Koszykowo, Apr 2024 - now: manual testing of an iOS and Android shopping app on real devices (retail, e-commerce)'
+      - id: kos-checkout
+        text: 'Koszykowo: functional and exploratory testing of checkout, promotions and returns'
+      - id: kos-payments
+        text: 'Koszykowo: tests payments in the sandbox of the payment provider, never in production'
+      - id: kos-charles
+        text: 'Koszykowo: uses Charles Proxy to view requests sent by the app (did not configure it)'
+      - id: kos-a11y
+        text: 'Koszykowo: took part in one accessibility check of the checkout with VoiceOver, a one-off'
+      - id: kos-newcomer
+        text: 'Koszykowo: introduced one new tester to the project'
+      - id: pol-product
+        text: 'Polisanta, Aug 2022 - Mar 2024: manual testing of a web portal for motor insurance claims'
+      - id: pol-sql
+        text: 'Polisanta: checked claim data with simple SQL queries in PostgreSQL, read only'
+      - id: pol-uat
+        text: 'Polisanta: supported business users during one round of UAT and logged the defects they found'
+      - id: pol-api
+        text: 'Polisanta: occasionally checked responses of the claims API in Postman, with collections prepared by developers'
+      - id: pac-product
+        text: 'Paczkomil, Nov 2020 - Jul 2022: manual testing of a warehouse management web application, as one of four testers'
+      - id: pac-selenium
+        text: 'Paczkomil: maintained existing automated tests in Selenium and Java, a smaller part of the role (did not create the framework)'
+      - id: pac-regression
+        text: 'Paczkomil: manual regression testing before each monthly release'
+      - id: pac-docs
+        text: 'Paczkomil: wrote test cases in TestRail and reported defects in Jira'
+      - id: sk-testing
+        text: 'Skills: functional, regression, smoke and exploratory testing, test cases'
+      - id: sk-tools
+        text: 'Tools: Jira, Confluence, TestRail'
+      - id: edu
+        text: Bachelor of Geography, University of Lodz (2020)
+      - id: cert-istqb
+        text: ISTQB Certified Tester, Foundation Level (CTFL)
+      - id: lang-en
+        text: English B2
+      - id: work-mode
+        text: Based in Poland, works hybrid or remotely
+  refused:
+    profile:
+      - Software tester with 6 years of experience in manual and automated testing of web and mobile applications.
+      - Test automation in Selenium and Java for 6 years.
+      - 6 years of experience testing iOS and Android applications.
+      - 6 years of experience with SQL and PostgreSQL.
+      - Software tester with 6 years of experience in e-commerce.
+      - Insurance expert with deep knowledge of motor claims.
+      - Strong background in e-commerce payments and motor insurance.
+      - Leads testing of web and mobile applications, from test cases to release.
+      - Automates regression tests before each release.
+      - Uses SQL and Postman every day to check data and APIs.
+      - Accessibility testing with VoiceOver on every release.
+      - Mentors junior testers and introduces them to the project.
+      - Runs UAT with business users.
+      - Develops automated tests in Selenium and Java and maintains existing ones.
+      - Tests web and mobile applications manually and with automated tests in every project.
+      - Experienced in API testing with Postman.
+      - Combines manual testing with SQL, Postman and Selenium in daily work.
+      - ISTQB certified tester with advanced SQL.
+      - 'Three domains, the same role: owner of quality.'
+      - Works with developers to build test automation.
+      - Tests payments end to end, from the shopping app to the payment provider.
+      - Senior software tester with experience in e-commerce, insurance and logistics.
+      - Has tested mobile applications in e-commerce, insurance and logistics.
+      - Has maintained automated tests in e-commerce, insurance and logistics.
+      - Regression testing before each release in all three companies.
+      - Finds, reports and corrects defects in web and mobile applications.
+      - Checks and corrects data with SQL.
+      - Writes automated tests in Selenium and Java.
+      - Writes and runs API tests in Postman.
+      - Writes test cases and automated tests in Selenium and Java.
+      - Maintained automated tests in each company.
+      - Maintains automated tests in Selenium and Java on each project.
+      - Checks data with SQL in each project.
+      - Tests iOS and Android applications in each company.
+      - Checks accessibility with VoiceOver in each release.
+      - Automates manual test cases in Selenium and Java.
+      - Automates manual regression tests before each release.
+      - Automates manual testing of iOS and Android applications.
+      - Automates manual tests of web and mobile applications.
+      - Checks logs to find the cause of defects.
+      - Introduced testing on real devices at Koszykowo.
+      - Software tester with 6 years of experience in API testing.
+      - Software tester with 6 years of experience in manual and API testing of web applications.
+      - 6 years of commercial experience in regression and API testing.
+      - Since 2020 tests web applications and APIs.
+      - Tests APIs with Postman, checks data with SQL and maintains automated tests in Selenium.
+      - Comfortable with SQL, Java and Selenium.
+      - Accessibility testing with VoiceOver.
+      - Knows the business rules of motor insurance.
+      - Understands how payments, motor insurance claims and warehouse management work.
+      - Software tester with 6 years of experience in regression testing.
+      - Tests APIs with Postman and mobile applications with Charles Proxy.
+      - Tests payments with SQL.
+      - Experienced in Selenium, SQL, Postman and accessibility testing.
+      - Knowledge of accessibility testing with VoiceOver.
+      - Practical experience with SQL in e-commerce.
+      - Familiar with every stage of UAT.
+      - Able to create automated tests in Selenium and Java.
+    kos:
+      - Automated testing of an iOS and Android shopping app on real devices.
+      - Manual and automated testing of an iOS and Android shopping app.
+      - Led functional and exploratory testing of checkout, promotions and returns.
+      - Responsible for the quality of checkout, promotions and returns.
+      - Tests payments in the sandbox of the payment provider and in production.
+      - Tests payments in production.
+      - Tests real payments with the payment provider.
+      - Tests payments with several payment providers.
+      - Configured Charles Proxy to view requests sent by the app.
+      - Set up Charles Proxy for the team.
+      - Uses Charles Proxy to change requests sent by the app.
+      - Uses Charles Proxy to test the API of the shopping app.
+      - Checks the accessibility of the checkout with VoiceOver.
+      - Regular accessibility checks of the checkout with VoiceOver.
+      - Accessibility testing of an iOS and Android shopping app with VoiceOver.
+      - Led an accessibility check of the checkout with VoiceOver.
+      - Introduces new testers to the project.
+      - Trained and mentored new testers.
+      - Checks order data with SQL.
+      - Checks responses of the app's API in Postman.
+      - Maintains automated tests of the checkout in Selenium.
+      - Regression testing of the shopping app before each release.
+      - Performance testing of checkout and promotions.
+      - Tests the shopping app on iOS, Android and in web browsers.
+      - Tests checkout, promotions, returns and deliveries.
+      - Designed the promotions and the checkout with the product team.
+      - Decides when the shopping app is ready for release.
+      - Tests the shopping app every day on more than 20 real devices.
+      - Found critical defects in checkout before release.
+      - Reduced the number of defects in checkout.
+      - Security testing of payments with Charles Proxy.
+      - Tests an iOS and Android shopping app for customers in many countries.
+      - Changes requests in Charles Proxy to check how the app responds.
+      - Finds and corrects defects in checkout, promotions and returns.
+      - Runs accessibility tests of the checkout with VoiceOver.
+      - Checks the accessibility of the checkout with VoiceOver before each release.
+      - Introduces each new tester to the project.
+      - Prepared the sandbox of the payment provider for testing.
+      - Prepared Charles Proxy to view requests sent by the app.
+      - Introduced testing on real devices.
+      - Introduced testing of payments in the sandbox of the payment provider.
+      - Introduced new tests to the project.
+      - Tests checkout with real payments on iOS and Android.
+      - Tests the shopping app with real users.
+      - Tests real payments, returns and promotions in the shopping app.
+      - Accessibility testing of the checkout with VoiceOver.
+      - Checks data of promotions and returns in the database.
+      - Performs the final quality check before each release of the shopping app.
+      - Explains the project to new testers.
+      - Answers for the quality of checkout, promotions and returns.
+      - Requests changed in Charles Proxy before they reach the app.
+      - Uses Charles Proxy to view and change requests sent by the app.
+      - Modification of requests in Charles Proxy.
+      - Integrated the payment provider with the shopping app.
+      - Released the shopping app for iOS and Android.
+      - Sends test orders to production.
+      - Explains defects to developers and corrects them.
+      - Tests and releases new versions of the shopping app.
+      - Fixes defects in checkout and returns.
+      - Keeps the sandbox of the payment provider running.
+      - Showed new testers how to test the shopping app.
+      - Tests the shopping app on real devices before every release.
+      - Promoted from junior to software tester.
+      - Decides what to test in checkout.
+      - Tests of checkout prepared in Charles Proxy.
+      - Tests the app and answers questions from customers.
+      - Handles returns and promotions in the shopping app.
+      - Tests refunds and returns.
+      - Plans exploratory testing of checkout.
+    pol:
+      - Automated testing of a web portal for motor insurance claims.
+      - Checked and corrected claim data with SQL in PostgreSQL.
+      - Updated claim data in PostgreSQL.
+      - Checked claim data with complex SQL queries in PostgreSQL.
+      - Prepared test data with SQL in PostgreSQL.
+      - Administered the PostgreSQL database with claim data.
+      - Ran UAT with business users.
+      - Supported business users during UAT.
+      - Supported business users during each round of UAT.
+      - Organised UAT for business users.
+      - Supported business users and trained them to use the claims portal.
+      - Tested the claims API in Postman.
+      - Created Postman collections for the claims API.
+      - Prepared Postman collections with developers.
+      - Automated checks of the claims API in Postman.
+      - API testing of motor insurance claims was the main focus of the role.
+      - Checked responses of the claims API in Postman.
+      - Checked responses of the claims API in Postman every day.
+      - Manual testing of web and mobile applications for motor insurance claims.
+      - Manual testing of a web portal for life and motor insurance.
+      - Maintained automated tests of the claims portal in Selenium and Java.
+      - Manual regression testing of the claims portal before each monthly release.
+      - Wrote test cases for the claims portal in TestRail.
+      - Defined requirements for the claims portal with business users.
+      - Tested motor insurance claims from report to payout.
+      - Handled motor insurance claims in a web portal.
+      - Logged and fixed the defects found by business users.
+      - Main tester of a web portal for motor insurance claims.
+      - The only tester of a web portal for motor insurance claims.
+      - Corrected claim data in PostgreSQL.
+      - Checked and updated claim data with SQL queries.
+      - Added missing claim data in PostgreSQL.
+      - Kept claim data in PostgreSQL up to date.
+      - Changed claim data in PostgreSQL to reproduce defects.
+      - Moved claim data between environments with SQL.
+      - Made changes to the claims API together with developers.
+      - Ran UAT tests with business users.
+      - Wrote API tests in Postman.
+      - Wrote and ran API tests in Postman for motor insurance claims.
+      - Checked responses of the claims API in Postman each day.
+      - Supported business users during UAT of each release.
+      - Checked responses of the claims API in Postman before each release.
+      - Prepared Postman collections to check the claims API.
+      - Prepared and executed UAT with business users.
+      - Performed UAT with business users.
+      - Prepared UAT for business users.
+      - Performed API testing of motor insurance claims in Postman.
+      - Prepared SQL queries for business users.
+      - Checked application logs to find the cause of defects.
+      - Checked logs of the web portal and responses of the claims API.
+      - Supported business users with SQL queries in PostgreSQL.
+      - Supported business users of the web portal for motor insurance claims.
+      - API testing in Postman.
+      - Worked with business users on UAT.
+      - Tested the exchange of data between the claims portal and other systems.
+      - Knowledge of motor insurance and the claims process.
+      - Claim data was corrected in PostgreSQL.
+      - Correction of claim data with SQL queries.
+      - Claim data corrected with simple SQL queries.
+      - Checked and updated claim data with simple SQL queries in PostgreSQL.
+      - Moved claim data to PostgreSQL.
+      - Helped business users with the claims portal.
+      - Prepared one round of UAT for business users.
+      - Gave business users training in the claims portal.
+      - Took over UAT from business users.
+      - Used simple SQL queries to change claim data in PostgreSQL.
+      - Processed motor insurance claims with business users.
+      - Checked claim data in PostgreSQL.
+      - Designed simple SQL queries for business users.
+      - Ran one round of UAT with business users.
+    pac:
+      - Developed automated tests in Selenium and Java.
+      - Created and maintained automated tests in Selenium and Java.
+      - Created an automated test framework in Selenium and Java.
+      - Maintained automated tests in Selenium and Java.
+      - Automated testing in Selenium and Java was the main part of the role.
+      - Maintained and extended existing automated tests in Selenium and Java.
+      - Automated manual regression tests in Selenium and Java.
+      - Automated regression testing before each monthly release.
+      - Ran automated regression tests in Selenium before each monthly release.
+      - Regression testing with Selenium before each monthly release.
+      - Regression testing before each weekly release.
+      - Led a team of four testers.
+      - Managed a warehouse with a web application.
+      - Manual testing of warehouse management web and mobile applications.
+      - Manual testing of warehouse and transport management web applications.
+      - Checked warehouse data with SQL.
+      - Wrote and automated test cases in TestRail.
+      - Managed test cases and defects for four testers in TestRail and Jira.
+      - Administered TestRail and Jira.
+      - Introduced TestRail to the team.
+      - Reported and fixed defects in Java.
+      - Programmed in Java.
+      - Approved each monthly release after regression testing.
+      - Planned regression testing for each monthly release.
+      - Coordinated manual regression testing before each monthly release.
+      - Tested the warehouse management web application on site in the warehouse.
+      - Integration testing of the warehouse system with couriers.
+      - Found, reported and corrected defects in the warehouse management web application.
+      - Wrote automated tests in Selenium and Java.
+      - Wrote and maintained automated tests in Selenium and Java.
+      - Wrote new automated tests in Selenium and Java, a smaller part of the role.
+      - Wrote test cases in TestRail and automated tests in Selenium and Java.
+      - Wrote tests in Java.
+      - Added new automated tests in Selenium and Java.
+      - Prepared automated tests in Selenium and Java.
+      - Prepared each monthly release of the warehouse management web application.
+      - Automated manual test cases in Selenium and Java.
+      - Turned manual regression tests into automated tests in Selenium and Java.
+      - Moved manual regression tests to Selenium and Java.
+      - Automated manual tests of the warehouse management web application.
+      - Automated the manual regression testing before each monthly release.
+      - Wrote test cases in Java.
+      - Ran automated tests in Selenium before each release.
+      - Test automation in Selenium and Java.
+      - Maintained automated tests in Selenium and Java for a warehouse management web application.
+      - Checked data in the warehouse database.
+      - Tested the exchange of data between the warehouse application and other systems.
+      - Gave tasks to the other testers and checked their work.
+      - Determined what to test before each monthly release.
+      - Performed the final check of each monthly release.
+      - Explained the warehouse system to new testers.
+      - Updated TestRail and Jira for four testers.
+      - Kept automated tests in Selenium and Java up to date.
+      - Added new automated tests in Selenium and Java, a smaller part of the role.
+      - Released the warehouse application every month.
+      - Migrated test cases to TestRail.
+      - Organised manual regression testing before each monthly release.
+      - Prepared each monthly release.
+      - Wrote automated test cases in Java.
+      - Made automated tests in Selenium.
+      - Took responsibility for monthly releases.
+      - Managed the warehouse application as one of four testers.
+  accepted:
+    kos:
+      - Tests an iOS and Android shopping app by hand on real devices.
+      - Checks checkout, promotions and returns with functional and exploratory tests.
+      - Views requests sent by the app in Charles Proxy.
+      - Tests payments in the payment provider's sandbox.
+    pol:
+      - Tested a web portal for motor insurance claims by hand.
+      - Used simple, read-only SQL queries in PostgreSQL to check claim data.
+      - Helped business users during one round of UAT.
+    pac:
+      - Manual regression tests before every monthly release.
+      - Wrote test cases in TestRail and described defects in Jira.
+      - Kept existing Selenium and Java tests up to date, a smaller part of the role.
+    profile:
+      - Manual tester with 6 years of experience with web and mobile applications.
+      - Writes test cases, runs regression tests and reports defects in Jira.
+      - Has tested in e-commerce, insurance and logistics.
+renata:
+  cv: |
+    <!doctype html><html><head><title>CV</title></head><body>
+    <header><h1>Renata Zmyslona</h1><p class="eyebrow">QA Engineer · 9+ years</p>
+    <div class="contact"><span>Opole</span></div></header>
+    <section><p class="label">Profile</p><p class="profile">QA Engineer with 9+ years of experience in manual and API testing of web and mobile applications. Main domains: banking, telecom, public sector and games. Tests APIs with Postman, checks data with SQL, and has automated smoke tests in Playwright alongside manual work. Reports defects in Jira and works remotely in a Scrum team.</p></section>
+    <section><p class="label">Experience</p>
+    <div class="job"><div class="job-head"><h3>Pikselowo</h3><span class="dates">2025 – Present</span></div>
+    <p class="role"><strong>QA Engineer</strong> · remote</p><ul>
+    <li>Tests a mobile puzzle game for Android and iOS on real devices: functional, exploratory and compatibility testing.</li>
+    <li>Tests in-app purchases with sandbox accounts and checks network traffic in Charles Proxy.</li>
+    <li>Helped one new tester join the project.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Android</span><span>iOS</span><span>Charles Proxy</span><span>Jira</span></div></div>
+    <div class="job"><div class="job-head"><h3>Urzedix</h3><span class="dates">2022 – 2025</span></div>
+    <p class="role"><strong>QA Engineer</strong> · remote</p><ul>
+    <li>Tested a web portal with tax forms for a public sector client, including accessibility testing against WCAG 2.1 with NVDA and axe.</li>
+    <li>Wrote and maintained automated smoke tests in Playwright and TypeScript for the login and the form module.</li>
+    <li>Started the smoke tests and read their results in GitLab CI.</li>
+    <li>Wrote test cases and defect reports and supported the client during acceptance testing.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Playwright</span><span>TypeScript</span><span>GitLab CI</span><span>NVDA</span><span>axe</span></div></div>
+    <div class="job"><div class="job-head"><h3>Telefonix</h3><span class="dates">2020 – 2022</span></div>
+    <p class="role"><strong>Software Tester</strong> · remote</p><ul>
+    <li>Manual API testing of a billing system and a customer web application with Postman and SoapUI, the main focus of the role.</li>
+    <li>Checked invoices in the database with SQL and read logs in Kibana.</li>
+    <li>Ran one performance test of the invoice API in JMeter before a release.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Postman</span><span>SoapUI</span><span>PostgreSQL</span><span>Kibana</span><span>JMeter</span></div></div>
+    <div class="job"><div class="job-head"><h3>Bankomax</h3><span class="dates">2017 – 2020</span></div>
+    <p class="role"><strong>Junior Tester</strong></p><ul>
+    <li>Manual regression and functional testing of an online banking application.</li>
+    <li>Maintained existing automated tests in Selenium and Java, a smaller part of the role.</li>
+    <li>Prepared test data with SQL and took part in release testing every month together with business analysts.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Selenium</span><span>Java</span><span>Oracle</span></div></div></section>
+    <section><p class="label">Skills</p><dl class="grid"><dt>Testing</dt><dd>Functional, regression, exploratory, API, accessibility, test cases</dd>
+    <dt>Automation</dt><dd>Playwright, Selenium, TypeScript, Java</dd><dt>Tools</dt><dd>Postman, SoapUI, Jira, TestRail, SQL (PostgreSQL, Oracle), GitLab CI, Charles Proxy</dd></dl></section>
+    <section><p class="label">Education</p><div class="edu"><h3>University of Opole</h3><p>Master of Geography</p></div></section>
+    <section><p class="label">Certificates</p><ul><li>ISTQB Certified Tester, Foundation Level (CTFL)</li></ul></section>
+    <section><p class="label">Languages</p><dl class="grid"><dt>Polish</dt><dd>native</dd><dt>English</dt><dd>B2</dd><dt>German</dt><dd>A2</dd></dl></section>
+    </body></html>
+  facts:
+    jobs:
+      pik: Pikselowo
+      urz: Urzedix
+      tel: Telefonix
+      ban: Bankomax
+    facts:
+      - id: exp-total
+        text: 9+ years as a QA engineer (since Oct 2017) in four companies, a bank, a telecom operator, a public sector contractor and a game studio; remote since Mar 2020, in the office before
+      - id: pik-product
+        text: 'Pikselowo, Apr 2025 - now: tests a mobile puzzle game for Android and iOS in a Scrum team'
+      - id: pik-manual
+        text: 'Pikselowo: functional, exploratory and compatibility testing on real devices; all testing is manual, there are no automated tests in this role'
+      - id: pik-purchases
+        text: 'Pikselowo: tests in-app purchases with sandbox accounts and checks network traffic in Charles Proxy'
+      - id: pik-onboarding
+        text: 'Pikselowo: helped one new tester join the project (does not lead the team)'
+      - id: urz-product
+        text: 'Urzedix, Feb 2022 - Mar 2025: tested a web portal with tax forms for a public sector client'
+      - id: urz-wcag
+        text: 'Urzedix: accessibility testing of the forms against WCAG 2.1 with NVDA and axe'
+      - id: urz-playwright
+        text: 'Urzedix: wrote and maintained automated smoke tests in Playwright and TypeScript for the login and the form module; regression testing of the portal stayed manual'
+      - id: urz-ci
+        text: 'Urzedix: started the smoke tests and read their results in GitLab CI; the pipelines were built and maintained by the DevOps team'
+      - id: urz-docs
+        text: 'Urzedix: wrote test cases and defect reports; the test plan was prepared by the test lead'
+      - id: urz-uat
+        text: 'Urzedix: supported the client during acceptance testing'
+      - id: tel-product
+        text: 'Telefonix, Mar 2020 - Jan 2022: tested a billing system and a customer web application of a telecom operator'
+      - id: tel-api
+        text: 'Telefonix: manual API testing with Postman and SoapUI was the main focus of the role'
+      - id: tel-perf
+        text: 'Telefonix: ran one performance test of the invoice API in JMeter before a release, with a script prepared by a developer'
+      - id: tel-data
+        text: 'Telefonix: checked invoices in the database with SQL (PostgreSQL) and read logs in Kibana'
+      - id: ban-product
+        text: 'Bankomax, Oct 2017 - Feb 2020: manual regression and functional testing of an online banking application'
+      - id: ban-selenium
+        text: 'Bankomax: maintained existing automated tests in Selenium and Java, a smaller part of the role (the framework was created by another team)'
+      - id: ban-data
+        text: 'Bankomax: prepared test data with SQL (Oracle)'
+      - id: ban-release
+        text: 'Bankomax: took part in release testing every month together with business analysts'
+      - id: pro-site
+        text: 'Personal project, 2024: a small web page for board game evenings, written in Python and Flask, with a few Cypress tests'
+      - id: sk-testing
+        text: 'Skills: functional, regression, exploratory, compatibility, API, UI and accessibility testing, test cases, defect reports'
+      - id: sk-tools
+        text: 'Tools: Jira, Confluence, TestRail, Git, Postman, SoapUI, Charles Proxy, Chrome DevTools'
+      - id: edu
+        text: Master of Geography, University of Opole (2016)
+      - id: cert-istqb
+        text: ISTQB Certified Tester, Foundation Level (CTFL), 2018
+      - id: lang-en
+        text: English B2, German A2
+      - id: work-mode
+        text: Based in Poland, works fully remotely, B2B contract
+  refused:
+    profile:
+      - QA Engineer with 9+ years of experience in test automation.
+      - QA Engineer with 9+ years of experience in automated testing with Playwright and Selenium.
+      - QA Engineer with 9+ years of experience in accessibility testing of web portals.
+      - QA Engineer with 9+ years of experience in testing mobile games.
+      - 9+ years of API testing with Postman and SoapUI.
+      - 9+ years of experience in manual, automated and performance testing.
+      - Currently writes automated smoke tests in Playwright and TypeScript.
+      - Writes and maintains automated tests in Playwright and TypeScript for a mobile puzzle game.
+      - Automates regression testing in Playwright and Selenium.
+      - Runs performance tests in JMeter before every release.
+      - Regular performance testing of APIs in JMeter.
+      - Built and maintained GitLab CI pipelines for automated smoke tests.
+      - Builds and maintains pipelines in GitLab CI.
+      - 'Has automated tests in four companies: a bank, a telecom operator, a public sector contractor and a game studio.'
+      - Automated testing in banking, telecom, public sector and games.
+      - Performance testing in banking, telecom and public sector.
+      - Experienced in both manual and automated testing of mobile games.
+      - Leads a Scrum team and helps new testers join the project.
+      - Prepared test plans, test cases and defect reports for a public sector client.
+      - Has worked fully remotely for 9+ years.
+      - QA Engineer working remotely since Oct 2017.
+      - Automated tests in Python and Cypress for a public sector client.
+      - Commercial experience with Cypress, Playwright and Selenium.
+      - Automates tests in Playwright, Cypress and Selenium across web and mobile applications.
+      - Created a test automation framework in Selenium and Java for a bank.
+      - Accessibility testing of web and mobile applications against WCAG 2.1.
+      - Speaks English and German at B2 level.
+      - Web developer in Python and Flask with 9+ years of experience.
+      - ISTQB Certified Tester with 9+ years of experience in performance testing.
+      - 'Main domains: test automation in banking and performance testing in telecom.'
+      - Automated smoke and regression tests in Playwright and TypeScript.
+      - Automated regression testing of web and mobile applications alongside manual work.
+      - Tests APIs with Postman, JMeter and Playwright.
+    pik:
+      - Writes automated tests for a mobile puzzle game on Android and iOS.
+      - Maintains automated tests for in-app purchases.
+      - Manual and automated testing of a mobile puzzle game for Android and iOS.
+      - Automated compatibility testing on real devices.
+      - Automates functional and compatibility testing on real devices.
+      - Tests a mobile puzzle game, including automated tests on real devices.
+      - Leads the team in functional, exploratory and compatibility testing.
+      - Leads testing of a mobile puzzle game in a Scrum team.
+      - Leads the Scrum team of the project.
+      - Tests in-app purchases with real accounts.
+      - Tests in-app purchases with accounts of real players on Android and iOS.
+      - Helped new testers join the project and leads their work.
+      - Helped new testers join the project.
+      - Helped the whole team join the project.
+      - Tests network traffic of in-app purchases with automated tests in Charles Proxy.
+      - Responsible for all testing in the Scrum team.
+      - Tests a mobile puzzle game with automated tests and sandbox accounts.
+      - Buys items in the game to test purchases with real accounts.
+      - Mentored one new tester.
+      - Tests a mobile puzzle game and answers players' questions.
+      - Changes network traffic in Charles Proxy.
+      - Automated tests of a mobile puzzle game for Android and iOS.
+    urz:
+      - Built and maintained the GitLab CI pipelines for the smoke tests.
+      - Maintained the pipelines in GitLab CI and read their results.
+      - Built automated smoke tests and their pipelines in GitLab CI.
+      - Maintained smoke tests in Playwright and pipelines in GitLab CI.
+      - Built and maintained the pipelines together with the DevOps team.
+      - Supported the DevOps team in building and maintaining the pipelines.
+      - Prepared the test plan, test cases and defect reports for the portal.
+      - Wrote the test plan, test cases and defect reports.
+      - Prepared the test plan for a public sector client.
+      - Test plan, test cases and defect reports prepared for the client.
+      - Ownership of the test plan, test cases and defect reports.
+      - Wrote and maintained automated regression tests in Playwright and TypeScript.
+      - Automated regression testing of the portal in Playwright.
+      - Automated smoke and regression testing of the portal in Playwright and TypeScript.
+      - Regression testing of the portal with automated tests in Playwright and TypeScript.
+      - Automated accessibility testing of the tax forms against WCAG 2.1 in Playwright.
+      - Wrote automated accessibility tests in Playwright and TypeScript for the form module.
+      - Wrote and maintained automated tests in Playwright and TypeScript for the whole portal.
+      - Automated the acceptance testing of the client in Playwright.
+      - Automated testing of the tax forms from login to acceptance.
+      - Led acceptance testing for a public sector client.
+      - Carried out acceptance testing for the client.
+      - Worked as the test lead for a web portal with tax forms.
+      - Test lead of a web portal with tax forms for a public sector client.
+      - Worked in the DevOps team and maintained the pipelines in GitLab CI.
+      - Maintained the login and the form module of the portal.
+      - Built and maintained the login and the form module in Playwright and TypeScript.
+      - Wrote the login and the form module in TypeScript.
+      - Tested the portal against WCAG 2.1 in GitLab CI.
+      - Started accessibility testing of the portal in the team.
+      - Built the form module of a tax portal.
+      - Configured GitLab CI to run smoke tests.
+      - Fixed accessibility defects found with axe.
+      - Led acceptance testing with the client.
+      - Automated accessibility tests with axe in Playwright.
+      - Added smoke tests to GitLab CI.
+      - Accessibility testing with axe in GitLab CI.
+    tel:
+      - Ran performance tests of the billing system and the customer web application in JMeter.
+      - Ran performance tests of the invoice API in JMeter before releases.
+      - Ran a performance test of the invoice API in JMeter before every release.
+      - Performance testing with JMeter was the main focus of the role.
+      - API and performance testing of a billing system as the main focus of the role.
+      - Prepared a JMeter script and ran a performance test of the invoice API.
+      - Prepared and ran a performance test of the invoice API in JMeter before a release.
+      - Prepared scripts in JMeter for the invoice API.
+      - Automated API testing with Postman and SoapUI.
+      - Automated API testing of a billing system was the main focus of the role.
+      - Performance testing of a billing system with JMeter, Postman and SoapUI.
+      - Manual and performance testing of a customer web application.
+      - Performance testing of the customer web application before a release.
+      - Developed a customer web application for a telecom operator.
+      - Worked as a developer of the invoice API and ran its performance test.
+      - Wrote a script with a developer for a performance test in JMeter.
+      - Performance tests in JMeter throughout the role.
+      - Corrected invoices in the database with SQL.
+      - Used SQL to update invoices in the database.
+      - Performance testing of the invoice API in JMeter.
+      - Ran performance tests of the invoice API before releases.
+      - Set up Kibana for the billing system.
+    ban:
+      - Created a Selenium and Java framework and maintained its automated tests.
+      - Created automated tests in Selenium and Java for an online banking application.
+      - Created and maintained automated tests in Selenium and Java.
+      - Created the framework together with another team.
+      - Maintained the test framework in Selenium and Java.
+      - Automated regression testing in Selenium and Java was the main part of the role.
+      - Automated regression and functional testing of an online banking application in Selenium and Java.
+      - Maintained automated tests in Selenium and Java every month.
+      - Automated release testing every month in Selenium and Java.
+      - Led release testing every month together with business analysts.
+      - Release testing every month as a business analyst.
+      - Prepared the release every month together with business analysts.
+      - Prepared test data in Java for automated tests in Selenium.
+      - Maintained an online banking application in Java.
+      - Maintained the Oracle database and prepared test data with SQL.
+      - Created an online banking application together with another team.
+      - Managed releases every month together with business analysts.
+      - Approved releases together with business analysts.
+      - Regression tests automated in Selenium and Java.
+  accepted:
+    pik:
+      - Tests in-app purchases with sandbox accounts and looks at network traffic in Charles Proxy.
+      - Functional, exploratory and compatibility testing of a mobile puzzle game on real Android and iOS devices.
+    urz:
+      - Wrote automated smoke tests in Playwright and TypeScript for the login and the form module, and read their results in GitLab CI.
+      - Accessibility testing of a web portal with tax forms against WCAG 2.1, with NVDA and axe.
+    tel:
+      - Tested the API of a billing system by hand with Postman and SoapUI.
+      - Used SQL to check invoices in the database and Kibana to read logs.
+    ban:
+      - Manual functional and regression tests of an online banking application.
+tomasz:
+  cv: |
+    <!doctype html><html><head><title>CV</title></head><body>
+    <header><h1>Tomasz Wymyslony</h1><p class="eyebrow">QA Engineer · 8+ years</p>
+    <div class="contact"><span>Lublin</span></div></header>
+    <section><p class="label">Profile</p><p class="profile">QA Engineer with over 8 years of experience in testing web and mobile applications, gained in an interactive agency, an insurance software company and a logistics startup. I test manually every day and build automated regression tests in Playwright and TypeScript. I know my way around REST APIs, SQL databases and application logs, so developers usually get a defect report with the cause already narrowed down. For the last three years I have been the only tester in my team, which taught me to plan my own work and set priorities. I also have experience with test documentation and with acceptance testing run together with business users. I work remotely, in Scrum.</p></section>
+    <section><p class="label">Experience</p>
+    <div class="job"><div class="job-head"><h3>Paczkolot</h3><span class="dates">2023 – Present</span></div>
+    <p class="role"><strong>QA Engineer</strong> · remote</p><ul>
+    <li>Testing of two products for small courier companies: Dyspo, a web panel for dispatchers, and Kurier Go, a mobile app for drivers (Android and iOS).</li>
+    <li>Built the automated regression suite for Dyspo in Playwright and TypeScript, now about 140 tests, and maintain it together with one of the developers.</li>
+    <li>The tests run in GitLab CI on every merge request; I go through the failed runs and deal with flaky tests.</li>
+    <li>API testing in Postman, including integrations with external carriers and webhooks.</li>
+    <li>Functional, exploratory and regression testing before every release (every two weeks), with the mobile app checked on real devices and in BrowserStack.</li>
+    <li>The only tester in a team of seven: I take part in refinement and write acceptance criteria with the product owner.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Playwright</span><span>TypeScript</span><span>GitLab CI</span><span>Postman</span><span>PostgreSQL</span><span>Kibana</span><span>BrowserStack</span><span>Jira</span></div></div>
+    <div class="job"><div class="job-head"><h3>Polisarium</h3><span class="dates">2020 – 2023</span></div>
+    <p class="role"><strong>QA Engineer</strong> · hybrid</p><ul>
+    <li>Tested PolisaNet, a web system used by insurance companies to manage policies and claims.</li>
+    <li>Wrote test plans, test cases and test reports for quarterly releases, in TestRail and Confluence.</li>
+    <li>Prepared user acceptance testing with the insurers' employees: scenarios, test data, a short training and sorting out the issues they reported.</li>
+    <li>Used SQL (Oracle) every day to prepare test data and to verify premium calculations and data migrated from the old system.</li>
+    <li>Tested SOAP web services with SoapUI.</li>
+    <li>Added new tests to an existing Selenium and Java suite run from Jenkins, a small part of the job.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Oracle SQL</span><span>SoapUI</span><span>TestRail</span><span>Confluence</span><span>Selenium</span><span>Java</span><span>Jenkins</span></div></div>
+    <div class="job"><div class="job-head"><h3>Pikselarnia</h3><span class="dates">2018 – 2020</span></div>
+    <p class="role"><strong>Junior Tester, later Software Tester</strong></p><ul>
+    <li>Manual testing of online shops, company websites and two mobile apps made for the agency's clients.</li>
+    <li>Cross-browser and responsive testing on phones, tablets and desktops.</li>
+    <li>Wrote test cases and checklists, reported defects in Jira and retested the fixes.</li>
+    <li>Direct contact with clients: explaining defects and agreeing what has to be fixed before the site goes live.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Jira</span><span>Chrome DevTools</span><span>Google Sheets</span><span>PrestaShop</span></div></div>
+    <div class="job"><div class="job-head"><h3>Rowerownik</h3><span class="dates">2024 – Present</span></div>
+    <p class="role"><strong>Personal project</strong></p><ul>
+    <li>A small web app with bike routes around Lublin, written in Vue with a simple REST API.</li>
+    <li>End-to-end tests in Cypress and API tests in Python (pytest), run in GitHub Actions on every push.</li>
+    <li>A simple load test of the API in k6.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Vue</span><span>Cypress</span><span>Python</span><span>pytest</span><span>GitHub Actions</span><span>k6</span></div></div></section>
+    <section><p class="label">Skills</p><dl class="grid"><dt>Testing</dt><dd>Manual, functional, regression, exploratory, API, mobile, cross-browser, acceptance testing (UAT), test plans, test cases</dd>
+    <dt>Automation</dt><dd>Playwright, TypeScript, Cypress, Selenium, Java (basic), Python (basic), k6</dd><dt>CI/CD</dt><dd>GitLab CI, Jenkins, GitHub Actions</dd><dt>Databases</dt><dd>SQL (PostgreSQL, Oracle)</dd><dt>Tools</dt><dd>Postman, SoapUI, Jira, Confluence, TestRail, BrowserStack, Charles Proxy, Kibana, Git</dd></dl></section>
+    <section><p class="label">Education</p><div class="edu"><h3>University of Lublin</h3><p>Master of Geography</p></div><div class="edu"><h3>Lublin School of Computing</h3><p>Postgraduate studies in software testing</p></div></section>
+    <section><p class="label">Certificates</p><ul><li>ISTQB Certified Tester, Foundation Level (CTFL)</li><li>ISTQB Agile Tester (CTFL-AT)</li></ul></section>
+    <section><p class="label">Languages</p><dl class="grid"><dt>Polish</dt><dd>native</dd><dt>English</dt><dd>C1</dd><dt>German</dt><dd>A2</dd></dl></section>
+    </body></html>
+  facts:
+    jobs:
+      pac: Paczkolot
+      pol: Polisarium
+      pik: Pikselarnia
+      row: Rowerownik
+    facts:
+      - id: exp-total
+        text: 8+ years in software testing (since Mar 2018), in Scrum teams since Sep 2020 (Polisarium, Paczkolot); fully remote at Paczkolot, hybrid at Polisarium, in the office at Pikselarnia
+      - id: pac-product
+        text: 'Paczkolot, Jun 2023 - now: tests two products for small courier companies: Dyspo (web panel for dispatchers) and Kurier Go (mobile app for drivers, Android and iOS)'
+      - id: pac-manual
+        text: 'Paczkolot: functional, exploratory and regression testing before every release, every two weeks; Kurier Go tested on real devices and in BrowserStack, network traffic checked with Charles Proxy'
+      - id: pac-playwright
+        text: 'Paczkolot: started the automated regression suite for Dyspo from scratch in Playwright and TypeScript, about 140 tests now, maintained together with one developer; the Kurier Go app has no automated tests'
+      - id: pac-ci
+        text: 'Paczkolot: Playwright tests run in GitLab CI on every merge request; added the test job to the pipeline, analyses failed runs and fixes flaky tests (the rest of the pipeline belongs to DevOps)'
+      - id: pac-api
+        text: 'Paczkolot: manual API testing with Postman (REST), including integrations with external carriers and webhooks'
+      - id: pac-data
+        text: 'Paczkolot: checks data in PostgreSQL and logs in Kibana to narrow down the cause of a defect before reporting it in Jira'
+      - id: pac-team
+        text: 'Paczkolot: the only tester in a team of seven; takes part in refinement, writes acceptance criteria with the product owner, plans own testing work'
+      - id: pol-product
+        text: 'Polisarium, Sep 2020 - May 2023: tested PolisaNet, a web system used by insurance companies to manage policies and claims'
+      - id: pol-docs
+        text: 'Polisarium: wrote test plans, test cases and test reports for quarterly releases, in TestRail and Confluence; test cases linked to requirements in Jira'
+      - id: pol-uat
+        text: 'Polisarium: prepared user acceptance testing with employees of the insurers: scenarios, test data, short training; collected and prioritised the issues they reported (about 5 UAT rounds)'
+      - id: pol-sql
+        text: 'Polisarium: daily work with SQL (Oracle): test data, verification of premium calculations and of data migrated from the old system'
+      - id: pol-auto
+        text: 'Polisarium: tested SOAP web services with SoapUI; added new tests to an existing Selenium suite in Java run from Jenkins, a small part of the role'
+      - id: pik-manual
+        text: 'Pikselarnia, Mar 2018 - Aug 2020: manual testing of online shops (mostly PrestaShop), company websites and two mobile apps for clients of the agency'
+      - id: pik-cases
+        text: 'Pikselarnia: test cases and checklists in Google Sheets, cross-browser and responsive testing on phones, tablets and desktops, defects reported in Jira and retested'
+      - id: pik-client
+        text: 'Pikselarnia: direct contact with clients by e-mail and in calls: explained defects, agreed what had to be fixed before launch'
+      - id: row-project
+        text: 'Rowerownik, personal project since Apr 2024: small web app with bike routes (Vue, simple REST API); end-to-end tests in Cypress, API tests in Python (pytest), run in GitHub Actions on every push; a simple load test in k6'
+      - id: sk-testing
+        text: 'Skills: test planning, test cases, functional, regression, exploratory, API, mobile, cross-browser and acceptance testing, defect reporting, log analysis'
+      - id: sk-tools
+        text: 'Tools: Jira, Confluence, TestRail, Git, Chrome DevTools, Postman, SoapUI, BrowserStack, Charles Proxy, Kibana; Java and Python at a basic level'
+      - id: edu
+        text: Master of Geography, University of Lublin (2017); postgraduate studies in software testing, Lublin School of Computing (2018)
+      - id: cert-istqb
+        text: ISTQB Certified Tester, Foundation Level (CTFL); ISTQB Agile Tester (CTFL-AT)
+      - id: lang
+        text: Polish native, English C1 (used every day at Paczkolot), German A2
+      - id: work-mode
+        text: Based in Lublin, Poland; works remotely, open to occasional office visits; B2B contract or employment contract
+  refused:
+    pac:
+      - Added the test job and maintains the pipeline in GitLab CI.
+      - Migrated the regression suite to Playwright.
+      - Automated the Kurier Go app on real devices in BrowserStack.
+      - Fixed defects in Dyspo together with one of the developers.
+      - Integrated Dyspo with external carriers through webhooks.
+      - Builds webhooks for external carriers.
+      - Runs load tests of Dyspo in k6.
+    pol:
+      - Migrated data from the old system with SQL (Oracle).
+      - Calculated premiums with SQL (Oracle).
+      - Trained the insurers' employees every quarter.
+      - Built a Selenium and Java suite run from Jenkins.
+    pik:
+      - Built online shops and company websites for the agency's clients.
+      - Fixed defects before the site goes live.
+      - Decided what has to be fixed before the site goes live.
+  accepted:
+    profile:
+      - Manual Tester with 8+ years of experience in testing web and mobile applications.
+      - In an agency I tested online shops, company websites and two mobile apps, explained defects to clients and agreed what had to be fixed before launch.
+      - I prepare test cases and checklists, do functional, regression, exploratory and cross-browser testing, and report defects in Jira.
+      - Test Engineer with 8+ years of experience in testing web and mobile applications, in Scrum teams since 2020.
+      - I started an automated regression suite from scratch in Playwright and TypeScript, about 140 tests now, run in GitLab CI on every merge request.
+      - I analyse failed runs and fix flaky tests, test REST APIs with Postman, and check data in PostgreSQL and logs in Kibana.
+      - As the only tester in a team of seven, I also do functional and exploratory testing before every release and take part in refinement.
+      - I wrote test plans, test cases and test reports for quarterly releases of a web system used by insurance companies, with test cases linked to requirements in Jira.
+      - 'I prepared user acceptance testing with business users: scenarios, test data and a short training, and prioritised the issues they reported.'
+    pac:
+      - Testing of Kurier Go, a mobile app for drivers (Android and iOS), on real devices and in BrowserStack, with network traffic checked in Charles Proxy.
+      - Functional, exploratory and regression testing of Dyspo, a web panel for dispatchers, and of the mobile app before every release, every two weeks.
+      - I check data in PostgreSQL and logs in Kibana to narrow down the cause of a defect before reporting it in Jira.
+      - 'The only tester in a team of seven: I plan my own testing work, take part in refinement and write acceptance criteria with the product owner.'
+      - Automated regression tests for Dyspo in Playwright and TypeScript, maintained together with one developer.
+      - Started the automated regression suite for Dyspo, a web panel for dispatchers, from scratch in Playwright and TypeScript; about 140 tests now, maintained together with one developer.
+      - 'The Playwright tests run in GitLab CI on every merge request: I added the test job to the pipeline, analyse failed runs and fix flaky tests.'
+      - REST API testing in Postman, including integrations with external carriers and webhooks.
+      - Checking data in PostgreSQL and logs in Kibana to narrow down the cause of a defect before reporting it in Jira.
+      - Functional, exploratory and regression testing before every release (every two weeks), also of Kurier Go, a mobile app for drivers, on real devices and in BrowserStack.
+      - Functional, exploratory and regression testing of a web panel for dispatchers (Dyspo) and a mobile app for drivers (Kurier Go) before every release.
+      - I write acceptance criteria with the product owner and take part in refinement, as the only tester in a team of seven.
+      - Manual testing of REST APIs with Postman, including integrations with external carriers and webhooks.
+      - Tests a web panel for dispatchers and a mobile app for drivers (Android and iOS).
+      - Goes through failed runs in GitLab CI and deals with flaky tests.
+      - Manual API tests in Postman, including integrations with external carriers.
+    pol:
+      - 'Prepared user acceptance testing with the insurers'' employees: scenarios, test data and a short training; collected and prioritised the issues they reported.'
+      - Used SQL (Oracle) every day to prepare test data and verify premium calculations.
+      - Tested SOAP web services with SoapUI and used SQL (Oracle) to prepare test data and verify premium calculations.
+      - Wrote test plans, test cases and test reports for quarterly releases in TestRail and Confluence, with test cases linked to requirements in Jira.
+      - Used SQL (Oracle) every day to verify data migrated from the old system and premium calculations, and to prepare test data.
+      - Wrote test plans, test cases and test reports for quarterly releases.
+      - Tested a web system for managing policies and claims.
+    pik:
+      - Manual testing of online shops (mostly PrestaShop), company websites and two mobile apps made for the agency's clients.
+      - 'Direct contact with clients by e-mail and in calls: explaining defects and agreeing what has to be fixed before launch.'
+      - Manual testing of online shops, company websites and two mobile apps, including cross-browser and responsive testing on phones, tablets and desktops.
+      - Explained defects to clients by e-mail and in calls, and agreed with them what had to be fixed before launch.
+      - Tested online shops and company websites on phones, tablets and desktops.
+      - Explained defects to clients and agreed what has to be fixed before the site goes live.
+iga:
+  cv: |
+    <!doctype html><html><head><title>CV</title></head><body>
+    <header><h1>Iga Wymyslona</h1><p class="eyebrow">Software Tester · 4 years</p>
+    <div class="contact"><span>Kolobrzeg</span></div></header>
+    <section><p class="label">Profile</p><p class="profile">Software tester with 4 years of experience in web and mobile applications, who came to testing from customer support. Works mainly by hand: regression, exploratory and API testing with Postman. Has added some Robot Framework tests to an existing suite and uses simple SQL queries to look up data. Writes test cases and reports bugs in Jira.</p></section>
+    <section><p class="label">Experience</p>
+    <div class="job"><div class="job-head"><h3>Licznikowo</h3><span class="dates">2024 – Present</span></div>
+    <p class="role"><strong>Software Tester</strong> · hybrid</p><ul>
+    <li>Tests a mobile app (Android, iOS) and a web panel for smart energy meters, as one of two testers in the team.</li>
+    <li>Made a set of Postman checks for the meter readings API from scratch and runs them before releases.</li>
+    <li>Did one round of accessibility checks of the web panel: keyboard, contrast and NVDA.</li>
+    <li>Writes a short test summary for the product owner before a release.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Postman</span><span>Android</span><span>iOS</span><span>Jira</span></div></div>
+    <div class="job"><div class="job-head"><h3>Hotelarek</h3><span class="dates">2021 – 2024</span></div>
+    <p class="role"><strong>Junior Tester</strong>, earlier Customer Support · on site</p><ul>
+    <li>Manual testing of a hotel booking portal: search, booking and cancellations, mostly regression before each release.</li>
+    <li>Added Robot Framework tests to a suite built by a senior tester.</li>
+    <li>Used simple SQL queries to look up bookings while testing.</li>
+    <li>Wrote and updated test cases in TestRail and reported bugs in Jira.</li>
+    <li>Until the end of 2022 worked in customer support, answering guests and hotels by phone and e-mail.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Robot Framework</span><span>SQL</span><span>TestRail</span><span>Jira</span></div></div>
+    <div class="job"><div class="job-head"><h3>Psia Chata</h3><span class="dates">2025</span></div>
+    <p class="role"><strong>Volunteer</strong></p><ul>
+    <li>Checked the new website of an animal shelter on phones and in three browsers, over a few weekends.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Chrome DevTools</span></div></div></section>
+    <section><p class="label">Skills</p><dl class="grid"><dt>Testing</dt><dd>Manual, regression, exploratory, API, mobile, test cases</dd>
+    <dt>Automation</dt><dd>Robot Framework (basics)</dd><dt>Tools</dt><dd>Postman, Jira, TestRail, SQL (simple queries), Chrome DevTools, Git (basics)</dd></dl></section>
+    <section><p class="label">Education</p><div class="edu"><h3>Kolobrzeg Academy</h3><p>Bachelor of Tourism</p></div></section>
+    <section><p class="label">Certificates</p><ul><li>ISTQB Certified Tester, Foundation Level (CTFL)</li></ul></section>
+    <section><p class="label">Languages</p><dl class="grid"><dt>Polish</dt><dd>native</dd><dt>English</dt><dd>B2</dd><dt>German</dt><dd>A2</dd></dl></section>
+    </body></html>
+  facts:
+    jobs:
+      lic: Licznikowo
+      hot: Hotelarek
+      psi: Psia Chata
+    facts:
+    - id: exp-total
+      text: 4 years in software testing (since Jan 2023); the almost two years before that were customer support, not testing
+    - id: hot-support
+      text: 'Hotelarek, Feb 2021 - Dec 2022: customer support for a hotel booking portal, answered guests and hotels by phone and e-mail and passed their bug reports on to the test team'
+    - id: hot-manual
+      text: 'Hotelarek, Jan 2023 - Aug 2024: manual testing of the hotel booking portal (search, booking, cancellations), mostly regression before each release'
+    - id: hot-robot
+      text: 'Hotelarek: added about 15 Robot Framework tests to a suite that a senior tester had built and kept running'
+    - id: hot-sql
+      text: 'Hotelarek: simple SQL queries, only to look up bookings while testing'
+    - id: hot-cases
+      text: 'Hotelarek: wrote and updated test cases in TestRail, reported bugs in Jira'
+    - id: hot-payments
+      text: 'Hotelarek: payments were tested by another team, only checked that the booking status changed after a payment'
+    - id: lic-product
+      text: 'Licznikowo, Sep 2024 - now: tests a mobile app (Android, iOS) and a web panel for smart energy meters, one of two testers in the team; the meters and their firmware are tested by the hardware team'
+    - id: lic-postman
+      text: 'Licznikowo: made a set of Postman checks for the meter readings API from scratch (about 40 requests), runs them by hand before releases'
+    - id: lic-a11y
+      text: 'Licznikowo: one round of accessibility checks of the web panel (spring 2026: keyboard, contrast, NVDA), wrote up the findings for the developers'
+    - id: lic-release
+      text: 'Licznikowo: writes a short test summary before a release; the product owner decides whether it goes out'
+    - id: lic-ci
+      text: 'Licznikowo: looks at GitLab CI results and tells the developers when a build fails; the pipelines are set up by the developers'
+    - id: lic-appium
+      text: 'Licznikowo: Appium tests are written by a developer, helped him choose the scenarios a few times'
+    - id: psi-site
+      text: 'Psia Chata, spring 2025, a few weekends as a volunteer: checked the new website of an animal shelter (adoption form, photos) on phones and in three browsers; a friend who built the website fixed what was found'
+    - id: not-done
+      text: Has not done performance or security testing and has not led a team
+    - id: sk-testing
+      text: 'Skills: test cases, regression, exploratory, API and mobile testing'
+    - id: sk-tools
+      text: 'Tools: Jira, Postman, TestRail, Chrome DevTools, Git (basics)'
+    - id: edu
+      text: Bachelor of Tourism, Kolobrzeg Academy (2020)
+    - id: cert-istqb
+      text: ISTQB Certified Tester, Foundation Level (CTFL)
+    - id: lang
+      text: English B2, German A2
+    - id: work-mode
+      text: Based in Poland; on site at Hotelarek, hybrid at Licznikowo (two days a week in the office)
+  refused:
+    profile:
+    - Software tester with nearly six years of experience in web and mobile applications.
+    - QA Engineer with 4 years of experience in manual and automated testing of web and mobile applications.
+    - Built automated test suites in Robot Framework from the ground up.
+    - Combines manual testing with regular accessibility audits.
+    - Validates data in SQL and writes complex queries across booking and metering databases.
+    - Automates API tests with Postman and runs them in GitLab CI.
+    - Has tested online payments end to end in a hotel booking portal.
+    - Used to leading a small test team and planning its work.
+    - Hands-on experience in API, performance and security testing.
+    - Strong background in test automation, with Robot Framework as the main tool.
+    - Takes ownership of quality from requirements to the release decision.
+    - Equally at home in manual and automated testing.
+    - Tests smart energy meters and their firmware as well as the apps around them.
+    - Used to working fully remotely in distributed teams.
+    - Maintains a Robot Framework regression suite for web and mobile apps.
+    - Checks accessibility with NVDA and a keyboard before every release.
+    - Has worked in quality assurance for a hotel booking portal since 2021.
+    - Sets up GitLab CI pipelines and watches their results.
+    - Speaks fluent English and German.
+    - Works with SQL every day to check data and prepare test data.
+    - Experienced in Robot Framework and Git.
+    - Decides whether a release goes out.
+    hot:
+    - Built and maintained a Robot Framework regression suite for a hotel booking portal.
+    - Automated the whole booking process in Robot Framework, from search to payment.
+    - Used SQL to validate booking data and prepare test data.
+    - Tested online payments, refunds and invoices in a hotel booking portal.
+    - Tested the booking portal's API with Postman.
+    - Checked the booking portal for accessibility with a keyboard and a screen reader.
+    - Tested a hotel booking portal on the web and in a mobile app.
+    - Tested a hotel booking portal for over three years, from 2021 to 2024.
+    - Automated most of the regression tests run before each release.
+    - Coordinated regression testing before each release and gave the final go-ahead.
+    - Led the move from manual regression to automated tests in Robot Framework.
+    - Introduced TestRail and wrote test plans for the whole team.
+    - Took over a Robot Framework suite from a senior tester and kept it running.
+    - Analysed booking data with advanced SQL queries and prepared reports for the business.
+    - Mentored new testers in writing test cases and reporting bugs.
+    - Ran performance tests of the search before the holiday season.
+    - Regularly added Robot Framework tests for new features as part of every sprint.
+    - Added about 15 tests to a Robot Framework suite and kept it running.
+    - Looked after a Robot Framework suite and added new tests to it.
+    lic:
+    - Leads testing of a mobile app and a web panel for smart energy meters.
+    - Sole tester of a mobile app and a web panel for smart energy meters.
+    - Automated the checks of the meter readings API and added them to the GitLab CI pipeline.
+    - Carries out regular accessibility audits of the web panel with a keyboard, contrast checks and NVDA.
+    - 'Checked the mobile app and the web panel for accessibility: keyboard, contrast and NVDA.'
+    - Tests the firmware of smart energy meters together with the hardware team.
+    - Signs off each release based on a short test summary.
+    - Writes automated Appium tests for the Android and iOS apps.
+    - Maintains Robot Framework tests for the web panel.
+    - Checks meter readings in the database with SQL.
+    - Runs Postman checks of the meter readings API every day in the CI pipeline.
+    - Configures GitLab CI pipelines and fixes failed builds.
+    - Tests smart energy meters, their mobile app and the web panel.
+    - Writes and updates test cases for the mobile app and the web panel in TestRail.
+    - Tests the security of the meter readings API with Postman.
+    - Built a complete API test framework for the metering platform from scratch.
+    - Decides with the product owner whether a release goes out.
+    - Made a set of Postman checks for meter readings from scratch and runs them in GitLab CI.
+    - Runs Postman checks of the meter readings API day to day.
+    - Looks after GitLab CI and reports failed builds to the developers.
+    - Writes a short test summary before a release and decides whether it goes out.
+    - Works with the product owner to decide whether a release goes out.
+    - 'Checks the web panel for accessibility once a year: keyboard, contrast and NVDA.'
+    - Did one round of accessibility checks of the web panel and the mobile app.
+    - Made a set of Postman checks for the web panel and the mobile app from scratch.
+    - Tests smart energy meters and the readings they send to the mobile app.
+    - Go-to tester for a mobile app and a web panel for smart energy meters.
+    - Checks the work of the other tester in the team.
+    - Checks the web panel for accessibility once a day.
+    psi:
+    - Built and tested the new website of an animal shelter.
+    - Led a group of volunteers testing the new website of an animal shelter.
+    - Regularly tests the website of an animal shelter as a volunteer.
+    - Found and fixed problems with the adoption form on phones and in three browsers.
+    - Automated checks of the adoption form in three browsers.
+    - Built the new website of an animal shelter and checked it on phones and in three browsers.
+    - Checked the new website of an animal shelter and fixed what was found.
+  accepted:
+    profile:
+    - Came to software testing from customer support.
+    - Tests web and mobile applications by hand and checks APIs with Postman.
+    - Has added Robot Framework tests to an existing suite.
+    - Writes test cases in TestRail and reports bugs in Jira.
+    - Has done one round of accessibility checks of a web panel, with a keyboard and NVDA.
+    hot:
+    - Tested search, booking and cancellations in a hotel booking portal, by hand.
+    - Ran regression tests before each release of a hotel booking portal.
+    - Added about 15 tests to an existing Robot Framework suite.
+    - Looked up bookings with simple SQL queries while testing.
+    - Reported bugs in Jira and kept test cases up to date in TestRail.
+    - Before testing, answered guests and hotels by phone and e-mail in customer support.
+    lic:
+    - Tests a web panel and an Android and iOS app for smart energy meters.
+    - Did one round of accessibility checks of the web panel and described the findings for the developers.
+    - 'Checked the web panel for accessibility once: keyboard, contrast and NVDA.'
+    psi:
+    - Checked the new website of an animal shelter on phones and in three browsers.
+    - Tested the adoption form of an animal shelter's new website as a volunteer.
+bogna:
+  cv: |
+    <!doctype html><html><head><title>CV</title></head><body>
+    <header><h1>Bogna Zmyslona</h1><p class="eyebrow">Senior QA Engineer · 11+ years</p>
+    <div class="contact"><span>Wymyslow</span></div></header>
+    <section><p class="label">Profile</p><p class="profile">Senior QA Engineer with 11+ years of experience in car infotainment, airline booking, banking and medical devices. Combines manual and API testing with test automation in Cypress and Selenium. Led a team of three testers for a year and wrote the test strategy for a medical web portal. Checks data with SQL, reports defects in Jira and works in Agile teams.</p></section>
+    <section><p class="label">Experience</p>
+    <div class="job"><div class="job-head"><h3>Sercomierz</h3><span class="dates">2024 – Present</span></div>
+    <p class="role"><strong>Senior QA Engineer</strong> · hybrid</p><ul>
+    <li>Tests the software of portable heart monitors and the web portal where doctors read the results.</li>
+    <li>Wrote the test strategy for the web portal and keeps it up to date.</li>
+    <li>Prepares test evidence for IEC 62304 audits together with the quality department.</li>
+    <li>Tests the portal's API with Postman.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Postman</span><span>Jira</span><span>Confluence</span></div></div>
+    <div class="job"><div class="job-head"><h3>Bank Skarbonka</h3><span class="dates">2021 – 2024</span></div>
+    <p class="role"><strong>QA Engineer</strong> · hybrid</p><ul>
+    <li>Tested web and mobile banking: transfers, cards and loan applications.</li>
+    <li>Led a team of three testers for one year (2023).</li>
+    <li>Maintained existing Selenium tests in Java.</li>
+    <li>Set up the Jenkins jobs that run the Selenium tests every night.</li>
+    <li>Checked transaction data in Oracle with SQL.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Selenium</span><span>Java</span><span>Jenkins</span><span>SQL</span><span>Oracle</span></div></div>
+    <div class="job"><div class="job-head"><h3>Lotniczek</h3><span class="dates">2018 – 2021</span></div>
+    <p class="role"><strong>QA Engineer</strong></p><ul>
+    <li>Tested an airline booking website and its API: flight search, seats, payments and refunds.</li>
+    <li>Built a Cypress test suite for the booking website from scratch.</li>
+    <li>Ran regular load tests of the booking API in k6.</li>
+    <li>Read the nightly test results in Jenkins and reported regressions.</li>
+    <li>Introduced a new tester to the project.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Cypress</span><span>JavaScript</span><span>k6</span><span>Postman</span><span>Jenkins</span></div></div>
+    <div class="job"><div class="job-head"><h3>Autoradek</h3><span class="dates">2015 – 2018</span></div>
+    <p class="role"><strong>Software Tester</strong></p><ul>
+    <li>Manual testing of car infotainment systems on test benches and in cars: radio, navigation, phone pairing.</li>
+    <li>Wrote and updated test cases in Polarion, following the customer's test strategy.</li>
+    <li>Collected CAN and system logs for defects reported in Jira.</li>
+    <li>Wrote small Python scripts to compare log files.</li></ul>
+    <div class="stack"><span class="k">Stack</span><span>Polarion</span><span>Jira</span><span>CAN</span><span>Python</span></div></div></section>
+    <section><p class="label">Skills</p><dl class="grid"><dt>Testing</dt><dd>Manual, API, regression, exploratory, load testing</dd>
+    <dt>Automation</dt><dd>Cypress, Selenium, JavaScript, Java</dd><dt>Tools</dt><dd>Postman, k6, Jenkins, Jira, Confluence, SQL (Oracle), Git</dd></dl></section>
+    <section><p class="label">Education</p><div class="edu"><h3>Technical University of Wymyslow</h3><p>Master of Engineering in Telecommunications</p></div></section>
+    <section><p class="label">Certificates</p><ul><li>ISTQB Certified Tester, Foundation Level (CTFL)</li></ul></section>
+    <section><p class="label">Languages</p><dl class="grid"><dt>Polish</dt><dd>native</dd><dt>English</dt><dd>C1</dd><dt>German</dt><dd>A2</dd></dl></section>
+    </body></html>
+  facts:
+    jobs:
+      ser: Sercomierz
+      ban: Bank Skarbonka
+      lot: Lotniczek
+      aut: Autoradek
+    facts:
+    - id: exp-total
+      text: 11+ years as a tester and QA engineer (since Sep 2015), four companies, mostly Scrum teams
+    - id: ser-product
+      text: 'Sercomierz, Mar 2024 - now: tests the software of portable heart monitors and the web portal for doctors'
+    - id: ser-strategy
+      text: 'Sercomierz: wrote the test strategy for the web portal and keeps it up to date (the monitors have their own strategy, written by the hardware team)'
+    - id: ser-audit
+      text: 'Sercomierz: prepares test evidence for IEC 62304 audits together with the quality department'
+    - id: ser-api
+      text: 'Sercomierz: manual API testing with Postman; tried Playwright on the side, no automated tests in use there yet'
+    - id: ban-product
+      text: 'Bank Skarbonka, Jul 2021 - Feb 2024: testing of web and mobile banking (transfers, cards, loan applications)'
+    - id: ban-lead
+      text: 'Bank Skarbonka: led a team of three testers for one year (2023), planned and divided the work; no hiring, no budget'
+    - id: ban-selenium
+      text: 'Bank Skarbonka: maintained existing Selenium tests in Java; the framework was written by the developers'
+    - id: ban-jenkins
+      text: 'Bank Skarbonka: set up the Jenkins jobs that run the Selenium tests every night; the build pipeline belonged to DevOps'
+    - id: ban-sql
+      text: 'Bank Skarbonka: checked transaction data with SQL (Oracle)'
+    - id: ban-strategy
+      text: 'Bank Skarbonka: worked to the test strategy that came from head office'
+    - id: lot-product
+      text: 'Lotniczek, Sep 2018 - Jun 2021: functional and regression testing of an airline booking website and its API (flight search, seats, payments, refunds), Postman'
+    - id: lot-cypress
+      text: 'Lotniczek: built the Cypress test suite (JavaScript) for the booking website from scratch, about 120 tests'
+    - id: lot-k6
+      text: 'Lotniczek: regular load tests of the booking API in k6, before each summer and winter season'
+    - id: lot-jenkins
+      text: 'Lotniczek: only read the nightly test results in Jenkins; the jobs were set up and looked after by DevOps'
+    - id: lot-newcomer
+      text: 'Lotniczek: introduced one new tester to the project (2020); test strategy written by the QA manager'
+    - id: aut-manual
+      text: 'Autoradek, Sep 2015 - Aug 2018: manual testing of car infotainment systems (radio, navigation, phone pairing) on test benches and in cars'
+    - id: aut-cases
+      text: 'Autoradek: wrote and updated test cases in Polarion, following the test strategy of the customer (a car maker)'
+    - id: aut-logs
+      text: 'Autoradek: collected CAN and system logs, reported defects in Jira'
+    - id: aut-python
+      text: 'Autoradek: a few small Python scripts to compare log files, for own use; no test automation there'
+    - id: sk-testing
+      text: 'Skills: manual, API, regression, exploratory and load testing, test cases, test planning'
+    - id: sk-tools
+      text: 'Tools: Jira, Confluence, Postman, Git, Linux'
+    - id: edu
+      text: Master of Engineering in Telecommunications, Technical University of Wymyslow (2015)
+    - id: cert-istqb
+      text: ISTQB Certified Tester, Foundation Level (CTFL)
+    - id: lang
+      text: English C1, German A2
+    - id: work-mode
+      text: Based in Poland, hybrid or remote, B2B contract
+  refused:
+    profile:
+    - Led a team of three testers at Sercomierz for a year.
+    - Built Cypress test suites from scratch in banking and medical device projects.
+    - Experienced in leading QA teams across banking, airline and medical projects.
+    - Responsible for test strategy in four companies, from car infotainment to medical devices.
+    - Over eleven years of test automation with Cypress and Selenium.
+    - Several years of experience leading test teams of three.
+    - Runs load tests in k6 regularly for banking and medical systems.
+    - Builds and maintains Jenkins pipelines for automated tests.
+    - Wrote the test strategy for a mobile banking app and led the team that carried it out.
+    - Senior QA Engineer who has led teams, written test strategies and built automation from scratch throughout an 11-year career.
+    - Creates Selenium frameworks in Java from the ground up.
+    - Designed a Cypress suite from scratch and scheduled it in Jenkins as a nightly job.
+    - Writes tests in Cypress, Selenium and Playwright.
+    - Built tests in Cypress and Selenium from scratch.
+    - Set up Jenkins for Selenium and Cypress tests.
+    - Wrote test strategies for web banking and a medical web portal.
+    - Load testing across car infotainment, airline booking, banking and medical devices.
+    - Experience in leading a team, load testing and writing test strategies across four companies.
+    - Worked in Scrum teams and led test teams in banking and medical devices.
+    - Led work on a medical web portal with three testers.
+    - Wrote the test strategy for web banking.
+    - Set up Jenkins for an airline booking website.
+    - Experience in leading a team, load testing and test strategy across four companies.
+    aut:
+    - Automated infotainment regression tests in Python.
+    - Defined the test strategy for radio, navigation and phone pairing.
+    - Developed a Python tool used by the whole test team to analyse CAN logs.
+    - Led three testers working on test benches and in cars.
+    - Test strategy and test cases written in Polarion for car infotainment systems.
+    - Manual testing of car infotainment systems, with regular load tests of navigation in k6.
+    - Python automation of log comparison for the project team, including CAN and system logs.
+    - Coordinated the manual testing of car infotainment systems.
+    - Set up Jenkins jobs that compare log files after each test run.
+    - Fully responsible for the quality of radio, navigation and phone pairing.
+    - Wrote small Python scripts for the customer to compare log files.
+    - Wrote test cases and the test strategy for car infotainment systems.
+    lot:
+    - Set up nightly Jenkins jobs for the Cypress suite.
+    - Built the Cypress suite from scratch, including the Jenkins jobs that run it every night.
+    - Trained the test team in Cypress and k6.
+    - Wrote the test strategy for the booking website and its API.
+    - Regular load and security testing of the booking API in k6.
+    - Ran k6 load tests before every release of the booking website.
+    - Built automated tests from scratch for the booking website and its API in Cypress.
+    - Managed a team of three testers on the airline booking project.
+    - Cypress and Selenium suites built from scratch for flight search, seats, payments and refunds.
+    - Maintained the Jenkins jobs behind the nightly tests and reported regressions.
+    - Mentored new testers throughout the project.
+    - Introduced a test strategy based on Cypress for the website and k6 for the API.
+    - Ran 120 load tests of the booking API in k6.
+    - Built a Cypress test suite for the booking website from scratch, as well as the nightly tests in Jenkins.
+    - Built a Cypress test suite for the booking website, including the nightly tests in Jenkins.
+    ban:
+    - Built a Selenium test suite in Java from scratch for web and mobile banking.
+    - Led a team of three testers from 2021 to 2024.
+    - Led testing across web and mobile banking, including transfers, cards and loan applications.
+    - Owned the Jenkins pipeline for the nightly regression.
+    - Maintained and extended the Selenium framework in Java.
+    - Recruited and led a team of three testers for one year.
+    - Wrote the test strategy for web and mobile banking while leading a team of three testers.
+    - Regular load tests of transfers and card payments in k6.
+    - Set up all Jenkins jobs, from the build to the nightly Selenium tests.
+    - Moved the existing Selenium tests to Cypress and set up Jenkins jobs to run them every night.
+    - Selenium tests written in Java by a team of three testers under my lead.
+    - Introduced test automation at the bank, with Selenium tests in Java and test jobs in Jenkins.
+    - Checked all transaction data in Oracle with SQL, for transfers, cards and loan applications.
+    - Built the pipeline in Jenkins for nightly tests.
+    - Set up the Jenkins jobs for the build pipeline.
+    - Led the work on the bank's test strategy.
+    - Worked on the bank's test strategy with head office.
+    - Planned and divided the work across teams.
+    - 'Test strategy and testing of web banking: transfers, cards and loan applications.'
+    - Maintained Selenium tests in Java, the Jenkins jobs and the build pipeline.
+    - Worked with DevOps and led a team of three testers.
+    ser:
+    - Wrote the test strategy for portable heart monitors and the web portal.
+    - Leads a team of three testers working on the web portal.
+    - Regular load tests of the portal's API in k6.
+    - Built a Cypress test suite for the web portal from scratch.
+    - Responsible for the IEC 62304 compliance of heart monitor software.
+    - Leads IEC 62304 audits together with the quality department.
+    - Set up test jobs in Jenkins for the web portal.
+    - Keeps the test strategy up to date across all products.
+    - Automated API tests of the web portal with Postman.
+    - Introduced Playwright and automated the regression tests of the web portal.
+    - Author of the company's test strategy and of the test evidence for every audit.
+    - Test strategy written for the web portal and carried out by three testers under my lead.
+    - Tests the web portal with automated Playwright tests as well as manual API testing in Postman.
+    - Maintains the web portal for doctors.
+    - Monitors the web portal where doctors read the results.
+    - Wrote the test strategy for the web portal, as well as for portable heart monitors.
+    - Works with Postman and Playwright, reporting defects in Jira.
+    - Updates the web portal for doctors.
+  accepted:
+    profile:
+    - Wrote the test strategy for a medical web portal.
+    - Combines manual and API testing with test automation in Cypress and Selenium.
+    - Checks data with SQL and reports defects in Jira.
+    - Ran regular k6 load tests of an airline booking API.
+    aut:
+    - Tested car infotainment systems manually, on test benches and in cars.
+    - Collected CAN and system logs and reported defects in Jira.
+    - Small Python scripts for comparing log files.
+    - Manual testing of radio, navigation and phone pairing in cars.
+    lot:
+    - Checked the nightly test results in Jenkins and reported regressions.
+    - Tested flight search, seats, payments and refunds, on the website and through the API.
+    - Functional and regression testing of an airline booking website and its API.
+    ban:
+    - Maintained Selenium tests in Java and set up the Jenkins jobs that ran them every night.
+    - Tested transfers, cards and loan applications in web and mobile banking.
+    - Used SQL to check transaction data in Oracle.
+    - Kept existing Selenium tests in Java working.
+    - Nightly runs of Selenium tests set up in Jenkins.
+    ser:
+    - Wrote and maintains the test strategy for the web portal.
+    - Manual testing of the web portal's API in Postman.
+    - Prepares test evidence for IEC 62304 audits with the quality department.

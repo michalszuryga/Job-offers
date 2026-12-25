@@ -62,26 +62,27 @@ describe('English copy the current e2e relies on', () => {
       label: 'Filters', published: 'Published', status: 'Status', source: 'Source', minScore: 'Min score',
       anyScore: 'Any score', search: 'Search title or company',
     })
-    expect(Object.values(en.filters.windows)).toEqual(['New', '24 h', '3 days', '7 days', 'Any time'])
+    expect(Object.values(en.views.names)).toEqual(['New', 'CVs', 'Applied', 'All'])
+    expect(Object.values(en.filters.windows)).toEqual(['Any time', '24 h', '3 days', '7 days'])
     expect(en.status.APPLIED).toBe('Applied')
   })
 
   test('states (§4.10)', () => {
     expect(en.offers.emptyNew).toBe('No new offers in the last 24 hours')
-    expect(en.offers.nextFetch(true, '18:00')).toBe('Next fetch today around 18:00')
-    expect(en.offers.nextFetch(false, '11:00')).toBe('Next fetch tomorrow around 11:00')
+    expect(en.offers.nextFetch(true, '18:00')).toBe('Next full fetch today around 18:00')
+    expect(en.offers.nextFetch(false, '11:00')).toBe('Next full fetch tomorrow around 11:00')
     expect(en.offers.showRecent).toBe('Show last 3 days')
     expect(en.offers.empty).toBe('No offers match these filters')
-    expect(en.batch.reviewed(1, 2)).toBe('Reviewed 1 of 2')
     expect(en.filters.show(1)).toBe('Show 1 offer')
-    expect(en.summary.openBest).toBe('Open best match')
+    expect(en.next.toReview(2)).toBe('2 new offers to review')
+    expect(en.next.start).toBe('Start with the best match')
   })
 
   test('details', () => {
     expect(en.details).toMatchObject({
       label: 'Offer details', back: 'Back to list', close: 'Close details', previous: 'Previous offer',
       next: 'Next offer', rate: 'Rate you quoted', notice: 'Notice period you gave', save: 'Save', saved: 'Saved.',
-      interested: 'Mark as interested', dismiss: 'Not for me', status: 'Status',
+      markApplied: 'Mark as applied', dismiss: 'Not for me', status: 'Status',
     })
     expect(en.details.position(3, 12)).toBe('3 / 12')
     expect(en.score.matchedKeywords).toBe('Matched keywords')
@@ -95,6 +96,18 @@ describe('English copy the current e2e relies on', () => {
     expect(en.score.penalties.stale_offer_penalty(1)).toBe('Older than 1 day')
     expect(en.score.penalties.stale_offer_penalty(10)).toBe('Older than 10 days')
     expect(en.sources.partialCount(1)).toBe('1 source partial')
+  })
+})
+
+describe('CV copy', () => {
+  test('failed CVs are counted only when there are any', () => {
+    expect([en.cv.count(1, 2, 0), en.cv.count(0, 0, 1)]).toEqual(['1 ready · 2 in the queue', '0 ready · 0 in the queue · 1 failed'])
+    expect([pl.cv.count(1, 2, 0), pl.cv.count(0, 0, 1)]).toEqual(['1 gotowe · 2 w kolejce', '0 gotowych · 0 w kolejce · 1 z błędem'])
+  })
+
+  test('a reason reads as one sentence, with or without its own full stop', () => {
+    expect(en.cv.againFailed('no Chrome')).toBe('Making it again failed: no Chrome. This is the earlier CV.')
+    expect(pl.cv.againFailed('CV ma trzy strony.')).toBe('Nowe CV nie powstało: CV ma trzy strony. To jest poprzednie.')
   })
 })
 
@@ -145,20 +158,19 @@ describe('plan tables', () => {
 
   test('salary periods (§5)', () => {
     expect(en.salary.periods).toEqual({ hour: '/h', day: '/day', month: '/month', year: '/year' })
-    expect(pl.salary.periods).toEqual({ hour: '/godz.', day: '/dzień', month: '/mies.', year: '/rok' })
+    expect(pl.salary.periods).toEqual({ hour: '/h', day: '/dzień', month: '/mies.', year: '/rok' })
   })
 })
 
 describe('Polish plurals (one / few / many)', () => {
   test.each([
-    [1, '1 nowa', '1 z 1 oferty', '1 dzień temu'],
-    [2, '2 nowe', '2 z 2 ofert', '2 dni temu'],
-    [5, '5 nowych', '5 z 5 ofert', '5 dni temu'],
-    [12, '12 nowych', '12 z 12 ofert', '12 dni temu'],
-    [22, '22 nowe', '22 z 22 ofert', '22 dni temu'],
-    [25, '25 nowych', '25 z 25 ofert', '25 dni temu'],
-  ])('%i', (n, newCount, count, daysAgo) => {
-    expect(pl.common.newCount(n)).toBe(newCount)
+    [1, '1 z 1 oferty', '1 dzień temu'],
+    [2, '2 z 2 ofert', '2 dni temu'],
+    [5, '5 z 5 ofert', '5 dni temu'],
+    [12, '12 z 12 ofert', '12 dni temu'],
+    [22, '22 z 22 ofert', '22 dni temu'],
+    [25, '25 z 25 ofert', '25 dni temu'],
+  ])('%i', (n, count, daysAgo) => {
     expect(pl.offers.count(n, n)).toBe(count)
     expect(pl.time.daysAgo(n)).toBe(daysAgo)
   })
@@ -197,11 +209,19 @@ describe('Polish plurals (one / few / many)', () => {
     expect(en.offers.showingFirst(2000)).toBe('Showing the first 2\u00a0000 offers')
   })
 
+  test('the answers line leaves out a zero of quiet ones', () => {
+    expect(en.next.answered(2, 1)).toBe('2 answered · 1 quiet for over a week')
+    expect(pl.next.answered(2, 1)).toBe('2 z odpowiedzią · 1 bez odpowiedzi ponad tydzień')
+    expect(en.next.answered(0, 0)).toBe('0 answered')
+    expect(pl.next.answered(2, 0)).toBe('2 z odpowiedzią')
+  })
+
   test('the list header and ages read naturally', () => {
     expect(pl.batch.summary(2, '2 godz. temu')).toBe('2 nowe · pobrano 2 godz. temu')
     expect(pl.batch.summary(1, '3 min temu')).toBe('1 nowa · pobrano 3 min temu')
+    expect([5, 12, 22, 25].map(pl.batch.summaryUndated)).toEqual(['5 nowych', '12 nowych', '22 nowe', '25 nowych'])
     expect([1, 2, 5].map(pl.filters.show)).toEqual(['Pokaż 1 ofertę', 'Pokaż 2 oferty', 'Pokaż 5 ofert'])
     expect(pl.score.penalties.stale_offer_penalty(10)).toBe('Starsza niż 10 dni')
-    expect(pl.time.hours(3)).toBe('3 godz.')
+    expect(pl.time.hours(3)).toBe('3 h')
   })
 })

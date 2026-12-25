@@ -14,8 +14,8 @@ interface Props {
 // The brand name is not translated, so it is a constant rather than i18n copy.
 const NAME = 'JOffers'
 
-// Mark geometry is brand/mark.svg (ranked bars + dot since the visual refresh). Colours come from --mark-* through style,
-// because SVG presentation attributes don't resolve var().
+// Mark geometry is brand/mark.svg: ranked bars and a dot. Colours come from --mark-* through
+// style, because SVG presentation attributes don't resolve var().
 export function Logo({ size = 32, showWordmark = true, decorative = false, className }: Props) {
   // With the wordmark shown the text names the logo, so the mark itself stays silent.
   const labelled = !decorative && !showWordmark

@@ -92,7 +92,7 @@ def test_discovery_adds_pending_candidates_once_and_never_overrides_a_decision(t
     found = discover.discover(store, probe_fn=lambda a, s: boards.get((a, s)), workers=2)
     # Fluxon is already configured; Other Co's board names another company.
     assert [(c["ats"], c["slug"]) for c in found] == [("ashby", "kyotu")]
-    store.decide_ats("ashby", "kyotu", approve=True)
+    assert store.decide_ats("ashby", "kyotu", approve=True) and not store.decide_ats("ashby", "kyoto", approve=True)
     assert store.approved_ats("ashby") == [{"slug": "kyotu", "name": "Kyotu Technology"}]
     # Probed names are not looked up again.
     assert discover.discover(store, probe_fn=lambda a, s: boards.get((a, s))) == []

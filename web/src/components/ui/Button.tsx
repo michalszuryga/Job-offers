@@ -4,7 +4,7 @@ import { cx } from './cx'
 import { Icon } from './Icon'
 import './Button.css'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'signal'
 export type ButtonSize = 'md' | 'sm'
 
 interface OwnProps {

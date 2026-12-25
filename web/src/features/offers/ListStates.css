@@ -7,5 +7,5 @@
 
 /* Above the list, when a refresh failed. */
 .offers-pane > .list-error {
-  margin-block-start: var(--space-3);
+  margin: var(--space-2) var(--gutter) var(--space-3);
 }

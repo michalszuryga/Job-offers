@@ -1,12 +1,13 @@
 import { X } from 'lucide-react'
 import { Button, Icon } from '../../components/ui'
 import { useI18n, type Messages } from '../../i18n'
-import { activeFilters, clearFilters, DEFAULT_FILTERS, type FilterField, type Filters } from '../../lib/prefs'
+import { clearFilters, DEFAULT_FILTERS, type FilterField, type Filters } from '../../lib/prefs'
 import type { FilterChange } from './FilterPanel'
 import './ActiveFilterChips.css'
 
 function chipLabel(field: FilterField, filters: Filters, t: Messages): string {
   switch (field) {
+    case 'window': return t.filters.windows[filters.window]
     case 'minScore': return t.filters.scoreChip(filters.minScore)
     case 'status': return filters.status === 'ALL' ? '' : t.status[filters.status]
     case 'source': return filters.source
@@ -17,18 +18,19 @@ function chipLabel(field: FilterField, filters: Filters, t: Messages): string {
 
 interface Props {
   filters: Filters
+  // The filters to show: on, and not in sight elsewhere (OffersPage).
+  fields: readonly FilterField[]
   onChange: FilterChange
 }
 
-// Phone (§4.5): what the Filters sheet is hiding, one chip each, each removing its own
-// filter, then "Clear all". Nothing at all when no filter is on.
-export function ActiveFilterChips({ filters, onChange }: Props) {
+// What the Filters sheet is hiding (§4.5), one chip each, each removing its own filter, then
+// "Clear all". Nothing at all when no filter is on.
+export function ActiveFilterChips({ filters, fields, onChange }: Props) {
   const { t } = useI18n()
-  const fields = activeFilters(filters)
   if (fields.length === 0) return null
 
   return (
-    <div className="filter-chips offers-band" role="group" aria-label={t.filters.active}>
+    <div className="filter-chips" role="group" aria-label={t.filters.active}>
       <ul className="filter-chips__list">
         {fields.map((field) => {
           const label = chipLabel(field, filters, t)

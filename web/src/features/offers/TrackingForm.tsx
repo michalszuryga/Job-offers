@@ -3,21 +3,24 @@ import { useId, useState, type FormEvent } from 'react'
 import { Button, cx, Icon, TextField } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { statusAtLeast } from '../../lib/status'
-import type { Offer } from '../../lib/types'
+import type { Offer, Status } from '../../lib/types'
+import { StatusSelect } from './StatusSelect'
 import type { Notes } from './useTracking'
 import './TrackingForm.css'
 
 interface Props {
   offer: Offer
+  onStatus: (status: Status) => void
   onSave: (notes: Notes) => Promise<void>
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
-// What you told the employer (§4.8). Collapsed until it matters: from Ready to apply on (Not
-// for me aside: nothing was sent), or once something is noted. The status itself is not here; it saves the moment it is picked.
-// Keyed per offer by its parent, so nothing typed for one offer shows on the next.
-export function TrackingForm({ offer, onSave }: Props) {
+// The offer's status, saved the moment it is picked, and what you told the employer (§4.8). The
+// notes stay folded until they matter: from Ready to apply on (Not for me aside: nothing was
+// sent), or once something is noted. Keyed per offer by its parent, so nothing typed for one
+// offer shows on the next.
+export function TrackingForm({ offer, onStatus, onSave }: Props) {
   const { t } = useI18n()
   const formId = useId()
   // What is saved, as far as this form knows: the values it opened with, then its own saves.
@@ -57,18 +60,21 @@ export function TrackingForm({ offer, onSave }: Props) {
 
   return (
     <section className="tracking">
-      <h3 className="tracking__heading">
-        <button
-          type="button"
-          className="tracking__toggle"
-          aria-expanded={open}
-          aria-controls={formId}
-          onClick={() => setToggled(!open)}
-        >
-          <span className="tracking__title">{t.details.tracking}</span>
-          <Icon icon={ChevronDown} size={20} className="tracking__chevron" />
-        </button>
-      </h3>
+      <div className="tracking__head">
+        <h3 className="tracking__heading">
+          <button
+            type="button"
+            className="tracking__toggle"
+            aria-expanded={open}
+            aria-controls={formId}
+            onClick={() => setToggled(!open)}
+          >
+            <span className="tracking__title">{t.details.tracking}</span>
+            <Icon icon={ChevronDown} size={20} className="tracking__chevron" />
+          </button>
+        </h3>
+        <StatusSelect status={offer.application_status} onChange={onStatus} className="tracking__status-select" />
+      </div>
       {!open && (
         <p className="tracking__hint">
           {noted ? [saved.rate, saved.notice].filter(Boolean).join(' · ') : t.details.trackingHint}

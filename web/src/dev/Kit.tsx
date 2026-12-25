@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { Badge, Logo, SegmentedControl } from '../components/ui'
+import { Badge, Logo, RadioChips } from '../components/ui'
 import { LANGS, useI18n } from '../i18n'
 import { applyTheme, currentTheme, LANG_NAMES, THEMES, type KitTheme } from './kitData'
 import { ControlSections } from './sections/Controls'
@@ -16,7 +16,7 @@ const SECTIONS = [
   ['icon-buttons', 'Icon buttons'],
   ['fields', 'Text fields'],
   ['selects', 'Selects'],
-  ['choices', 'Segmented and chips'],
+  ['choices', 'Chips'],
   ['badges', 'Badges and status'],
   ['score', 'Score'],
   ['loading', 'Skeleton'],
@@ -51,8 +51,8 @@ export function Kit() {
             <Badge tone="brand">Dev</Badge>
           </div>
           <div className="kit-bar__controls">
-            <SegmentedControl legend="Theme" hideLegend options={THEMES} value={theme} onChange={setTheme} />
-            <SegmentedControl legend="Language" hideLegend options={LANG_OPTIONS} value={lang} onChange={setLang} />
+            <RadioChips legend="Theme" hideLegend options={THEMES} value={theme} onChange={setTheme} />
+            <RadioChips legend="Language" hideLegend options={LANG_OPTIONS} value={lang} onChange={setLang} />
           </div>
         </div>
       </header>

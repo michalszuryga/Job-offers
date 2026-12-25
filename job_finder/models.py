@@ -64,6 +64,8 @@ class Job:
     application_status: str = "TO_REVIEW"
     # Set by scoring: the phrase that makes a not-plainly-remote offer "potentially remote".
     remote_hint: str = ""
+    # [(what, phrase)] from blockers.find_blockers, also set by scoring.
+    blockers: list = field(default_factory=list)
 
     def __post_init__(self):
         # Every Job (fresh from a source, or rebuilt from a stored row by

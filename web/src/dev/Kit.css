@@ -339,22 +339,6 @@
   background: var(--surface-raised);
 }
 
-/* Score: rings in equal columns, so the band words line up; the 64 px row takes three
-   to a line rather than leaving one ring alone on the second. */
-.kit-rings .kit-specimen__body {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ring-col)), 1fr));
-  gap: var(--space-5) var(--space-4);
-}
-
-.kit-rings--44 {
-  --ring-col: 140px;
-}
-
-.kit-rings--64 {
-  --ring-col: 200px;
-}
-
 .kit-breakdown {
   display: grid;
   gap: var(--space-2);

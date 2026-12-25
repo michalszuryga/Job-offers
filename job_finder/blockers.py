@@ -1,16 +1,16 @@
 """Things in an offer that usually end an application before anyone reads the CV: a required
 language the owner doesn't speak, weekly office days hidden in a "remote" offer, a residence
-limit outside Poland, a top rate below the owner's floor.
+limit outside Poland, a top rate too low to consider.
 
 Plain rules over the stored text, no AI, so they run in every fetch. They only warn (in the
 e-mail, with the phrase that triggered them) and never hide an offer: wording is messy."""
 
 import re
 
-from .salary import APPROXIMATE_PLN_RATES, canonical_period
+from .salary import APPROXIMATE_PLN_RATES, HOURS_PER_MONTH, canonical_period
 
 MIN_HOURLY_PLN = 100
-HOURS = {"hour": 1, "day": 8, "month": 160}
+HOURS = {"hour": 1, "day": 8, "month": HOURS_PER_MONTH}
 
 # English, Polish and Spanish are the owner's languages. Stems, with the label shown.
 LANGUAGES = {
@@ -18,12 +18,33 @@ LANGUAGES = {
     "rosyjski": r"russian|rosyjsk\w+", "ukraiński": r"ukrainian|ukrai[nń]sk\w+", "włoski": r"italian|w[lł]osk\w+",
     "czeski": r"czech|czesk\w+", "portugalski": r"portuguese|portugalsk\w+", "szwedzki": r"swedish|szwedzk\w+",
     "norweski": r"norwegian|norwesk\w+", "duński": r"danish|du[nń]sk\w+", "węgierski": r"hungarian|w[eę]giersk\w+",
+    "fiński": r"finnish|fi[nń]sk\w+", "rumuński": r"romanian|rumu[nń]sk\w+", "słowacki": r"slovak|s[lł]owack\w+",
+    "bułgarski": r"bulgarian|bu[lł]garsk\w+", "chorwacki": r"croatian|chorwack\w+", "litewski": r"lithuanian|litewsk\w+",
+    "grecki": r"greek|greck\w+", "turecki": r"turkish|tureck\w+", "hebrajski": r"hebrew|hebrajsk\w+", "arabski": r"arabic|arabsk\w+",
+    "japoński": r"japanese|japo[nń]sk\w+", "chiński": r"chinese|mandarin|chi[nń]sk\w+", "koreański": r"korean|korea[nń]sk\w+",
 }
 _LEVEL = r"(?:\b[BC][12]\b|\bfluen\w+|\bnative\b|\bproficien\w+|\bspeaking\b|\bspeaker\b|\bbiegł\w+|\bpłynn\w+|\bkomunikatywn\w+)"
-_SKILL = r"(?:\bznajomo[sś][cć]\s+(?:j[eę]zyka\s+)?|\blanguage\b|\bknowledge\s+of\s+|\bwritten\b|\bspoken\b)"
+_SKILL = (r"(?:\bznajomo[sś][cć]\s+(?:j[eę]zyka\s+)?|\blanguage\b|\bknowledge\s+of\s+|\bcommand\s+of\s+|\bwritten\b|\bspoken\b"
+          r"|\brequired\b|\bmust\b|\bmandatory\b|\bwymagan\w+|\bkonieczn\w+|\bdobr\w+)")
+# A language asked for ends its phrase or goes on with one of these words. Any other word makes the
+# name an adjective: "a German client", "francuskiego banku".
+_ASKED = re.compile(
+    r"\s*(?:$|[^\w\s-]|-\s|-speak|(?:and|or|i|oraz|lub|albo|a|language|speak\w+|skills?|level|proficiency|is|are|to|for|as|with|in|at|on"
+    r"|required|must|mandatory|na|w|we|z|do|dla|co|min|jest|jako|minimum|wymagan\w*|konieczn\w*|biegł\w*|płynn\w*|komunikatywn\w*|[abc][12])\b)", re.I)
+_ITS_SKILLS = re.compile(r"\s+(?:language\s+|and\s+\w+\s+)?skills\b", re.I)
+_NAMED_AS_LANGUAGE = re.compile(r"\bj[eę]zyk\w*\s+(?:\w+\s+){0,3}$", re.I)
 _OPTIONAL = re.compile(
     r"advantage|nice[\s-]to[\s-]have|preferred|\bplus\b|\basset\b|bonus|beneficial|mile\s+widzian|\batut\w*|dodatkow\w+\s+atut"
-    r"|welcome|learning|class(?:es)?|lessons|lekcj\w+|kurs\w*|not\s+required|nie\s+jest\s+wymagan", re.I)
+    r"|welcome|learning|class(?:es)?|lessons|lekcj\w+|kurs\w*|\boptional\w*|\bopcjonaln\w*", re.I)
+_NOT_NEEDED = re.compile(
+    r"(?:\bnot|n't)\s+(?:an?\s+)?(?:required?|must|mandatory|necessary|need\w*|essential|obligatory)\b|\bno\s+need\b"
+    r"|\bnie\s+(?:jest|s[aą])\s+(?:wymagan|konieczn|niezb[eę]dn|obowi[aą]zkow)|\bnie\s+wymaga|\bbez\s+znajomo[sś]ci", re.I)
+# "English or German", "German (C1) or English", "English, German or French": one of the owner's languages is enough.
+_OWN = r"\b(?:english|polish|spanish|angielsk\w+|polski\w*|hiszpa[nń]sk\w+)\b"
+_GAP = rf"(?:(?!{_OWN}|\b(?:and|oraz|i)\b)[^.;!?•]){{0,25}}"
+_OR = r"\b(?:or|lub|albo)\s+(?:\w+\s+)?"
+_OR_OWN, _OR_ANOTHER = re.compile(_GAP + _OR + _OWN, re.I), re.compile(_GAP + _OR, re.I)
+_OWN_OR, _OWN_LISTED = re.compile(_OWN + _GAP + _OR + "$", re.I), re.compile(_OWN + _GAP + r",\s*$", re.I)
 
 _NUMBER = r"(?:[1-5](?:\s*[-–/]\s*[1-5])?|one|two|three|four|five|jeden|dwa|trzy|cztery|pi[eę][cć])"
 _OFFICE = r"(?:office|on-?\s?site|biur\w+|stacjonarn\w+|siedzib\w+)"
@@ -40,7 +61,9 @@ _RESIDENCE = re.compile(
     r"|partner\s+is\s+(?:looking\s+for|seeking)\s+an?\s[^.]{3,90}?\bbased\s+in"
     r"|\brole\s+is\s+only\s+available\s+(?:to\s+\w+\s+)?in)\s+(?P<where>[^.;!?]{2,140})", re.I)
 _FROM_POLAND = re.compile(
-    r"poland|polsk\w*|polsce|warsaw|krak[oó]w|wroc[lł]aw|gda[nń]sk|europe\w*|\bE\.?U\b|\bEEA\b|\bEMEA\b|\bCEE\b|\bCET\b"
+    r"poland|polsk\w*|polsce|warsz?aw|krak[oó]w|wroc[lł]aw|gda[nń]sk|\bgdyni|\bsopo[ct]|tr[oó]jmia|tri-?city|\bpozna[nń]"
+    r"|\b[lł][oó]d[zź]|\blublin|\bkatowic|\bgliwic|\bszczecin|\bbydgoszcz|\brzesz[oó]w|\bbia[lł]yst|\btoru[nń]|\bkielc|\bolszty"
+    r"|europe\w*|\bE\.?U\b|\bEEA\b|\bEMEA\b|\bCEE\b|\bCET\b"
     r"|worldwide|anywhere|eligible\s+countries|time\s*zone", re.I)
 
 
@@ -51,13 +74,30 @@ def _snippet(text, start, end, margin=45):
     return ("… " if left else "") + text[left:right].strip(" ,.;•|") + (" …" if right < len(text) else "")
 
 
+def _in_sentence(text, m, margin):
+    """The words next to a language, in its own sentence: "Fluent in English. Our client is German."."""
+    return (re.split(r"[.;!?•]\s", text[max(0, m.start() - margin):m.start()])[-1] + m.group(0)
+            + re.split(r"[.;!?•]\s", text[m.end():m.end() + margin])[0])
+
+
+def _asked(text, m):
+    """Whether a language is named as one to know, and none of the owner's would do instead."""
+    before = text[max(0, m.start() - 60):m.start()]
+    return bool((_ASKED.match(text, m.end()) or _NAMED_AS_LANGUAGE.search(before))
+                and not _OR_OWN.match(text, m.end()) and not _OWN_OR.search(before)
+                and not (_OWN_LISTED.search(before) and _OR_ANOTHER.match(text, m.end()))
+                and not _NOT_NEEDED.search(_in_sentence(text, m, 70)))
+
+
 def _language(title, text):
     for label, stem in LANGUAGES.items():
-        if re.search(rf"\b(?:{stem})\b", title, re.I):
+        if any(_asked(title, m) for m in re.finditer(rf"\b(?:{stem})\b", title, re.I)):
             return f"wymagany {label}", title
         for m in re.finditer(rf"\b(?:{stem})\b", text, re.I):
-            near = text[max(0, m.start() - 45):m.end() + 45]
-            if not re.search(_LEVEL, near, re.I) and not re.search(rf"{_SKILL}", near, re.I):
+            if not _asked(text, m):
+                continue
+            near = _in_sentence(text, m, 45)
+            if not (re.search(_LEVEL, near, re.I) or re.search(_SKILL, near, re.I) or _ITS_SKILLS.match(text, m.end())):
                 continue
             if _OPTIONAL.search(text[max(0, m.start() - 70):m.end() + 70]):
                 continue

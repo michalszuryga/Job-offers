@@ -38,11 +38,11 @@ describe('monthlySalaryPln', () => {
   })
 
   test.each([
-    ['hour', 140 * 160],
-    ['hourly', 140 * 160],
-    ['h', 140 * 160],
-    ['day', 140 * 20],
-    ['md', 140 * 20],
+    ['hour', 140 * 168],
+    ['hourly', 140 * 168],
+    ['h', 140 * 168],
+    ['day', 140 * 21],
+    ['md', 140 * 21],
     ['month', 140],
     ['MONTHLY', 140],
     ['year', 140 / 12],
@@ -64,9 +64,9 @@ describe('monthlySalaryPln', () => {
   })
 
   test("hours and workdays per month come from the profile, else salary.py's defaults", () => {
-    expect(monthlySalaryPln(salary(100, null, 'PLN', 'hour'), { hours_per_month: 168 })).toBe(16800)
-    expect(monthlySalaryPln(salary(100, null, 'PLN', 'hour'))).toBe(16000)
-    expect(monthlySalaryPln(salary(100, null, 'PLN', 'day'))).toBe(2000)
+    expect(monthlySalaryPln(salary(100, null, 'PLN', 'hour'), { hours_per_month: 160 })).toBe(16000)
+    expect(monthlySalaryPln(salary(100, null, 'PLN', 'hour'))).toBe(16800)
+    expect(monthlySalaryPln(salary(100, null, 'PLN', 'day'))).toBe(2100)
   })
 })
 

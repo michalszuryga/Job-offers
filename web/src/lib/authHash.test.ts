@@ -30,6 +30,15 @@ describe('captureAuthHash', () => {
     expect(takeAuthNotice()).toBeNull()
   })
 
+  test('an action the failed link carried is not done again, but its offer stays open', () => {
+    const win = fakeWindow(EXPIRED, '/Job-offers/', '?offer=https%3A%2F%2Fboard.test%2Facme%3Fid%3D7&mark=skip&reason=rate')
+    captureAuthHash(win)
+    expect(win.history.replaceState).toHaveBeenCalledWith(
+      { joffersOffer: true }, '', '/Job-offers/?offer=https%3A%2F%2Fboard.test%2Facme%3Fid%3D7',
+    )
+    takeAuthNotice()
+  })
+
   test('leaves a sign-in fragment for supabase-js', () => {
     const win = fakeWindow('#access_token=abc&refresh_token=def&type=magiclink')
     captureAuthHash(win)

@@ -3,7 +3,7 @@ import indexHtml from '../../index.html?raw'
 import tokensCss from '../styles/tokens.css?raw'
 import { colorSchemeFor, parseThemePref, THEME_KEY, THEME_PREFS, themeColorFor, toHex } from './theme'
 
-const COLORS = { light: '#FFFDF9', dark: '#1D1914' }
+const COLORS = { light: '#FFD400', dark: '#1A1D20' }
 const LIGHT = '(prefers-color-scheme: light)'
 const DARK = '(prefers-color-scheme: dark)'
 
@@ -42,8 +42,8 @@ describe('head values', () => {
 
 describe('toHex', () => {
   test('writes computed colours the way tokens.css and the head script spell them', () => {
-    expect(toHex('rgb(255, 253, 249)')).toBe('#FFFDF9')
-    expect(toHex('rgb(29, 25, 20)')).toBe('#1D1914')
+    expect(toHex('rgb(255, 212, 0)')).toBe('#FFD400')
+    expect(toHex('rgb(26, 29, 32)')).toBe('#1A1D20')
     expect(toHex('rgb(0, 0, 0)')).toBe('#000000')
   })
 
@@ -62,11 +62,11 @@ describe('the index.html head script agrees', () => {
     expect(script).toMatch(/theme === 'light' \|\| theme === 'dark'/)
   })
 
-  test('its theme colours are --surface in each scheme', () => {
-    const surface = tokensCss.match(/--surface:light-dark\((#\w+),(#\w+)\)/)
+  test('its theme colours are --bar in each scheme', () => {
+    const bar = tokensCss.match(/--bar:light-dark\((#\w+),(#\w+)\)/)
     const map = script.match(/themeColors = \{ light: '(#\w+)', dark: '(#\w+)' \}/)
-    expect(surface, '--surface in tokens.css').not.toBeNull()
+    expect(bar, '--bar in tokens.css').not.toBeNull()
     expect(map, 'themeColors in the head script').not.toBeNull()
-    expect({ light: map![1], dark: map![2] }).toEqual({ light: surface![1], dark: surface![2] })
+    expect({ light: map![1], dark: map![2] }).toEqual({ light: bar![1], dark: bar![2] })
   })
 })

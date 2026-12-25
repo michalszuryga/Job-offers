@@ -18,7 +18,7 @@ const SCHEMES = [
   { name: 'forced dark', os: 'light', force: 'Dark', dark: true },
 ] as const
 
-// Everything a pointer can hit. A radio's target is its whole segment or chip (the label);
+// Everything a pointer can hit. A radio's target is its whole chip (the label);
 // both are measured as the union of the label and the stretched input.
 const TARGETS = [
   'button',

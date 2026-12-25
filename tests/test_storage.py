@@ -101,25 +101,21 @@ def test_meta_roundtrip_and_overwrite(tmp_path):
     assert store.get_meta("last_fetch_at") == "2026-10-05T11:00:00+00:00"
 
 
-def _set_last_seen(db_path, external_id, value):
-    import sqlite3
-    with sqlite3.connect(db_path) as conn:
-        conn.execute("UPDATE jobs SET last_seen_at=? WHERE external_id=?", (value, external_id))
+def _set_last_seen(store, external_id, value):
+    with store._connect() as conn:
+        store._exec(conn, "UPDATE jobs SET last_seen_at=? WHERE external_id=?", (value, external_id))
 
 
-def _last_seen(db_path, external_id):
-    import sqlite3
-    with sqlite3.connect(db_path) as conn:
-        return conn.execute("SELECT last_seen_at FROM jobs WHERE external_id=?", (external_id,)).fetchone()[0]
+def _last_seen(store, external_id):
+    return store.get(external_id)["last_seen_at"]
 
 
 def test_legacy_new_status_is_migrated_to_to_review(tmp_path):
-    import sqlite3
     db = tmp_path / "jobs.db"
     store = JobStore(db)
     store.upsert(Job("QA Engineer", "Example", "https://example.com/jobs/1", "test"))
-    with sqlite3.connect(db) as conn:
-        conn.execute("UPDATE jobs SET application_status='NEW'")
+    with store._connect() as conn:
+        store._exec(conn, "UPDATE jobs SET application_status='NEW'")
     JobStore(db)
     assert store.list()[0]["application_status"] == "TO_REVIEW"
 
@@ -129,11 +125,11 @@ def test_rescore_does_not_refresh_last_seen(tmp_path):
     store = JobStore(db)
     job = Job("QA Engineer", "Example", "https://example.com/jobs/1", "test")
     store.upsert(job)
-    _set_last_seen(db, job.external_id, "2020-01-01 00:00:00")
+    _set_last_seen(store, job.external_id, "2020-01-01 00:00:00")
     store.upsert_many([job], touch_last_seen=False)
-    assert _last_seen(db, job.external_id) == "2020-01-01 00:00:00"
+    assert _last_seen(store, job.external_id) == "2020-01-01 00:00:00"
     store.upsert_many([job])
-    assert _last_seen(db, job.external_id) > "2020-01-01 00:00:00"
+    assert _last_seen(store, job.external_id) > "2020-01-01 00:00:00"
 
 
 def test_delete_expired_keeps_triaged_and_recently_seen(tmp_path):
@@ -145,7 +141,7 @@ def test_delete_expired_keeps_triaged_and_recently_seen(tmp_path):
     other_source = Job("QA 4", "D", "https://example.com/jobs/4", "other")
     for job in (stale, applied, touched, other_source):
         store.upsert(job)
-        _set_last_seen(db, job.external_id, "2020-01-01 00:00:00")
+        _set_last_seen(store, job.external_id, "2020-01-01 00:00:00")
     store.set_status(applied.external_id, "APPLIED")
     store.touch_seen([touched.external_id])
 
@@ -165,13 +161,12 @@ def test_delete_expired_also_expires_offers_that_were_only_opened(tmp_path):
     noted = Job("QA 4", "D", "https://example.com/jobs/4", "src")
     for job in (opened, untouched, interested, noted):
         store.upsert(job)
-        _set_last_seen(db, job.external_id, "2020-01-01 00:00:00")
+        _set_last_seen(store, job.external_id, "2020-01-01 00:00:00")
     store.set_status(opened.external_id, "REVIEW")
     store.set_status(interested.external_id, "INTERESTED")
     store.set_status(noted.external_id, "REVIEW")
-    import sqlite3
-    with sqlite3.connect(db) as conn:
-        conn.execute("UPDATE jobs SET applied_rate='120 PLN/h' WHERE external_id=?", (noted.external_id,))
+    with store._connect() as conn:
+        store._exec(conn, "UPDATE jobs SET applied_rate='120 PLN/h' WHERE external_id=?", (noted.external_id,))
 
     assert store.delete_expired("src", older_than_days=3) == 2
     remaining = {row["external_id"] for row in store.list_all()}
@@ -190,15 +185,27 @@ def test_delete_expired_also_expires_dismissed_offers(tmp_path):
         store.upsert(job)
         store.set_status(job.external_id, "DISMISSED")
     for job in (dismissed, noted):
-        _set_last_seen(db, job.external_id, "2020-01-01 00:00:00")
-    import sqlite3
-    with sqlite3.connect(db) as conn:
-        conn.execute("UPDATE jobs SET notice_period='1 month' WHERE external_id=?", (noted.external_id,))
+        _set_last_seen(store, job.external_id, "2020-01-01 00:00:00")
+    with store._connect() as conn:
+        store._exec(conn, "UPDATE jobs SET notice_period='1 month' WHERE external_id=?", (noted.external_id,))
 
     assert "DISMISSED" in DEFAULT_STATUSES
     assert store.delete_expired("src", older_than_days=3) == 1
     remaining = {row["external_id"] for row in store.list_all()}
     assert remaining == {noted.external_id, recent.external_id}
+
+
+def test_an_offer_you_asked_a_cv_for_does_not_expire(tmp_path):
+    db = tmp_path / "jobs.db"
+    store = JobStore(db)
+    asked, turned_down = Job("QA 1", "A", "https://example.com/jobs/1", "src"), Job("QA 2", "B", "https://example.com/jobs/2", "src")
+    for job in (asked, turned_down):
+        store.upsert(job)
+        store.request_cv(job.external_id)
+        _set_last_seen(store, job.external_id, "2020-01-01 00:00:00")
+    store.set_status(turned_down.external_id, "DISMISSED")
+    assert store.delete_expired("src", older_than_days=3) == 1
+    assert [row["external_id"] for row in store.list_all()] == [asked.external_id]
 
 
 def test_fetch_runs_and_new_since(tmp_path):
@@ -214,14 +221,14 @@ def test_fetch_runs_and_new_since(tmp_path):
     old = Job("QA Old", "B", "https://example.com/jobs/2", "src", score=90)
     store.upsert(fresh)
     store.upsert(old)
-    import sqlite3
-    with sqlite3.connect(db) as conn:
-        conn.execute("UPDATE jobs SET first_seen_at='2020-01-01 00:00:00' WHERE external_id=?", (old.external_id,))
+    with store._connect() as conn:
+        store._exec(conn, "UPDATE jobs SET first_seen_at='2020-01-01 00:00:00' WHERE external_id=?", (old.external_id,))
     assert [r["title"] for r in store.new_since(24)] == ["QA Fresh"]
+    assert store.new_ids_since(24) == [fresh.external_id]
 
 
 def test_list_fields_reads_only_the_named_columns(tmp_path):
     store = JobStore(tmp_path / "jobs.db")
     with store._connect() as conn:
-        conn.execute("INSERT INTO jobs (external_id, title, description) VALUES ('a', 'QA', 'long text')")
+        store._exec(conn, "INSERT INTO jobs (external_id, title, description) VALUES ('a', 'QA', 'long text')")
     assert store.list_fields("external_id", "title") == [{"external_id": "a", "title": "QA"}]

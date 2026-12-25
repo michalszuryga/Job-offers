@@ -30,15 +30,6 @@ export function applyTheme(theme: KitTheme) {
 // Each language in its own name, as language pickers show them.
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', pl: 'Polski' }
 
-// §4.5 toolbar, default New.
-export const PUBLISHED: readonly ChoiceOption<string>[] = [
-  { value: 'new', label: 'New' },
-  { value: '24h', label: '24 h' },
-  { value: '3d', label: '3 days' },
-  { value: '7d', label: '7 days' },
-  { value: 'any', label: 'Any time' },
-]
-
 // §4.6, the same presets as the score bands.
 export const MIN_SCORE: readonly ChoiceOption<number>[] = [
   { value: 0, label: 'Any score' },
@@ -47,7 +38,7 @@ export const MIN_SCORE: readonly ChoiceOption<number>[] = [
   { value: 80, label: '80+' },
 ]
 
-export const SCORES = [92, 75, 55, 30, null] as const
+export const SCORES = [92, 75, 55, 30] as const
 
 // The nine statuses in their pipeline optgroups (§2.4), optionally after "All statuses".
 export function statusItems(t: Messages, withAll: boolean): SelectItem[] {

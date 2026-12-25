@@ -19,6 +19,7 @@ from .sources.testdevjobs import TestDevJobsSource
 from .sources.eldorado import EldoradoSource
 from .sources.himalayas import HimalayasSource
 from .sources.solidjobs import SolidJobsSource
+from .sources.infojobs import InfoJobsSource
 from .sources.ats import (AshbySource, GreenhouseSource, LeverSource, RecruiteeSource, SmartRecruitersSource,
                           TalentClueSource, WorkableSearchSource, WorkableSource, WorkdaySource)
 
@@ -94,7 +95,7 @@ def _fetch_and_score(source, cfg, known_urls):
 # which is what lets tests monkeypatch e.g. `collector.JustJoinSource` and have
 # it take effect. A list captured once at import time would freeze in the
 # original classes and silently ignore any later monkeypatching.
-SOURCE_COUNT = 19
+SOURCE_COUNT = 20
 SENSITIVE_SOURCE_COUNT = 3  # Pracuj.pl, No Fluff Jobs, CzyJestEldorado
 
 
@@ -117,7 +118,10 @@ def collect_live_jobs(config_path="config/profile.yaml", on_source_fetched=None,
         WorkableSearchSource(),
         # Remote board (Himalayas) and a Polish board's aggregator API (Solid.jobs).
         HimalayasSource(), SolidJobsSource(),
+        # Spain's main board, official API (needs INFOJOBS_CLIENT_ID / _SECRET).
+        InfoJobsSource(),
     ]
+    sources = [source for source in sources if getattr(source, "ready", lambda: True)()]
     for source in sources:
         # Companies you approved from discover-ats join the ones in companies.yaml.
         ats = getattr(source, "ats", "")
@@ -253,7 +257,8 @@ def collect_live_jobs(config_path="config/profile.yaml", on_source_fetched=None,
     if superseded_keys:
         # Hide the aggregator's copy of each offer a direct source brought too — unless
         # you already acted on it (hide_duplicates keeps that one).
-        rows = [row for row in store.list(0) if dedup_key(row.get("title"), row.get("company")) in superseded_keys]
+        rows = store.visible_by_ids(row["external_id"] for row in store.list_fields("external_id", "title", "company")
+                                    if dedup_key(row["title"], row["company"]) in superseded_keys)
         jobs = hide_duplicates([score_job(row_to_job(row), cfg) for row in rows], rows)
         store.upsert_many([job for job in jobs if job.reject_reason == "Duplicate"], touch_last_seen=False)
     return results, cfg
@@ -288,7 +293,7 @@ def run_fetch(store, trigger, skip_sensitive=False, on_source_fetched=None, skip
         store.set_meta("last_full_fetch_at", finished_at)
     # This run's own new offers: what its e-mail lists (notify.summary_rows).
     store.set_meta("last_run_new_ids", json.dumps(sorted({url for r in results for url in r.inserted_urls})))
-    store.set_meta("last_fetch_new_ids", json.dumps(sorted(row["external_id"] for row in store.new_since(NEW_VIEW_HOURS))))
+    store.set_meta("last_fetch_new_ids", json.dumps(sorted(store.new_ids_since(NEW_VIEW_HOURS))))
     store.record_fetch_run(started_at, finished_at, trigger if tier == "full" else f"{trigger} ({tier})",
                            [result_to_dict(r) for r in results])
     # Known offers are skipped by the sources, so without this their freshness

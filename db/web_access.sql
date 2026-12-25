@@ -112,6 +112,48 @@ $$;
 revoke execute on function public.save_skip_reason(text, text) from public, anon;
 grant execute on function public.save_skip_reason(text, text) to authenticated;
 
+-- The CV tailored to an offer. The owner asks for one here; `prepare` on the owner's own computer
+-- makes it and stores the file. Same columns as in job_finder/storage.py, so this file and the
+-- Python side can go live in either order.
+alter table public.jobs add column if not exists blockers text default '';
+alter table public.jobs add column if not exists fit text;
+alter table public.jobs add column if not exists cv_state text default '';
+alter table public.jobs add column if not exists cv_requested_at text;
+
+create table if not exists public.offer_cvs (
+  external_id text primary key,
+  file_name text,
+  pdf_base64 text,
+  notes text,
+  created_at text default (cast(current_timestamp as text))
+);
+alter table public.offer_cvs enable row level security;
+revoke all on public.offer_cvs from anon, authenticated;
+grant select on public.offer_cvs to authenticated;
+drop policy if exists members_read_cvs on public.offer_cvs;
+create policy members_read_cvs on public.offer_cvs for select to authenticated using (public.is_member());
+
+create or replace function public.request_cv(p_external_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_member() then
+    raise exception 'not allowed';
+  end if;
+  -- An offer turned down before is back in the game. Same as JobStore.request_cv.
+  update public.jobs
+     set cv_state = 'requested',
+         cv_requested_at = cast(current_timestamp as text),
+         application_status = case when application_status = 'DISMISSED' then 'REVIEW' else application_status end
+   where external_id = p_external_id;
+  if not found then
+    raise exception 'offer not found';
+  end if;
+end
+$$;
+
+revoke execute on function public.request_cv(text) from public, anon;
+grant execute on function public.request_cv(text) to authenticated;
+
 -- Companies found by discover-ats (job_finder/discover.py). Not readable through the
 -- API at all; the Monday e-mail's links decide one through this function only.
 alter table public.ats_companies enable row level security;

@@ -3,7 +3,8 @@ bringing new offers, is named in the 11:00 / 18:00 e-mail and the Monday report.
 
 from datetime import datetime, timedelta, timezone
 
-from job_finder.notify import build_summary, build_weekly, source_alarms, weekly_stats
+from job_finder.notify import build_summary, build_weekly, laptop_alarm, source_alarms, weekly_stats
+from job_finder.storage import JobStore
 
 NOW = datetime(2026, 11, 20, 17, 5, tzinfo=timezone.utc)
 
@@ -63,10 +64,10 @@ def test_a_source_left_out_of_the_runs_is_not_checked():
 def test_the_summary_and_the_weekly_report_list_the_alarms():
     alarms = ["Pracuj: nie działa od 48 h (3 próby, ostatnio: HTTPError)"]
     _, text, html = build_summary([], None, alarms=alarms)
-    assert "Źródła do sprawdzenia:\n🔕 Pracuj" in text and "Źródła do sprawdzenia" in html and "Pracuj" in html
+    assert "Do sprawdzenia:\n🔕 Pracuj" in text and "Do sprawdzenia" in html and "Pracuj" in html
     _, text, html = build_weekly(weekly_stats([], now=NOW), [], alarms=alarms)
     assert "🔕 Pracuj" in text and "<li>Pracuj" in html
-    assert "Źródła do sprawdzenia" not in build_summary([], None)[1]
+    assert "Do sprawdzenia" not in build_summary([], None)[1]
 
 
 def test_the_store_returns_recent_runs_newest_first(tmp_path, monkeypatch):
@@ -87,3 +88,13 @@ def test_an_aggregator_offer_in_the_e_mail_says_apply_at_the_source():
             {"title": "QA", "company": "Acme", "source": "Lever", "score": 50, "url": "https://jobs.lever.co/acme/1"}]
     _, text, html = build_summary(rows, None)
     assert text.count("Pośrednik (Himalayas)") == 1 and "Pośrednik (Himalayas)" in html
+
+
+def test_a_laptop_silent_for_a_day_is_named_until_it_is_off_on_purpose(tmp_path):
+    store = JobStore(tmp_path / "jobs.db")
+    assert laptop_alarm(store, now=NOW) == []  # never set up
+    said = []
+    for hours in (1, 23, 25, 24 * 8, 24 * 31):
+        store.set_meta("last_prepare_at", (NOW - timedelta(hours=hours)).isoformat())
+        said.append([line.split(" nie ")[0] for line in laptop_alarm(store, now=NOW)])
+    assert said == [[], [], ["Laptop: od 1 dnia"], ["Laptop: od 8 dni"], []]

@@ -1,0 +1,37 @@
+.message {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.message__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.message__heading {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-bold);
+}
+
+.message__check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--space-2);
+  color: var(--warning);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-sm);
+}
+
+/* 16 px icon on an 18 px line. */
+.message__check-icon {
+  margin-block-start: 1px;
+}
+
+.message__text {
+  max-inline-size: var(--measure);
+  white-space: pre-line;
+}

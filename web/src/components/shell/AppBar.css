@@ -1,10 +1,7 @@
-/* App bar (§4.4): sticky, --surface over a --line edge. Its height is --appbar-h (tokens.css:
-   56 px on phones, 64 px from 1024 px), which also feeds --sticky-h (scroll padding) and the
-   desktop details pane's offset. */
+/* App bar: the poster's yellow band. On phones it scrolls away and the tabs under it stay
+   (Toolbar.css); from 1024 px it holds the tabs and the search too, and sticks. Its height is
+   --appbar-h (tokens.css), which also feeds the scroll padding and the details pane. */
 .app-bar {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -12,49 +9,76 @@
   block-size: var(--appbar-h);
   /* Lines the content up with the page container below without an extra wrapper. */
   padding-inline: max(var(--gutter), (100% - var(--container-max)) / 2 + var(--gutter));
-  background: var(--surface);
-  border-block-end: 1px solid var(--line);
+  background: var(--bar);
+  color: var(--on-bar);
+}
+
+@media (min-width: 1024px) {
+  .app-bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+  }
 }
 
 .app-bar__home {
   display: inline-flex;
   align-items: center;
+  flex: none;
   min-block-size: var(--target);
+  /* The mark without its square, which is the bar's own yellow: the bars line up with the page. */
+  --mark-bg: transparent;
+  --mark-ink: var(--on-bar);
+  margin-inline-start: -6px;
   border-radius: var(--radius-sm);
-  color: var(--fg);
+  color: var(--on-bar);
   text-decoration: none;
 }
 
-/* The account button: the email's initial on a brand tint, a circle as avatars are. */
+/* Empty below 1024 px, where the offers page draws its own row. */
+.app-bar__slot {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  flex: 1;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin-inline-start: var(--space-6);
+}
+
+.app-bar__slot:empty {
+  display: none;
+}
+
+/* The account button: the email's initial, a circle as avatars are. */
 .app-bar__avatar {
   display: inline-grid;
   place-items: center;
   flex: none;
-  inline-size: var(--control-h);
-  block-size: var(--control-h);
+  inline-size: 36px;
+  block-size: 36px;
   min-block-size: 0;
   padding: 0;
   /* Transparent rather than none: Windows contrast themes paint it, so the edge survives. */
   border: 1px solid transparent;
   border-radius: var(--radius-full);
-  background: var(--brand-tint);
-  color: var(--brand-ink);
+  background: var(--on-bar);
+  color: var(--bar);
   font-size: var(--fs-h4);
   line-height: 1;
   font-weight: var(--fw-bold);
-  transition:
-    box-shadow var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
-@media (hover: hover) {
-  .app-bar__avatar:hover {
-    box-shadow: inset 0 0 0 1.5px var(--brand);
+/* On touch the target grows, the circle doesn't. */
+@media (pointer: coarse) {
+  .app-bar__avatar {
+    inline-size: var(--target);
+    block-size: var(--target);
+    padding: 5px;
+    margin-inline-end: -5px;
+    background-clip: content-box;
   }
-}
-
-.app-bar__avatar[aria-expanded='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--brand);
 }
 
 .app-bar__avatar:active {

@@ -1,21 +1,24 @@
-import { Building2, Clock, FileText, Globe, House, MapPin, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCoverPage } from '../../components/shell/pageCover'
-import { Button, Callout, cx, Icon, VisuallyHidden } from '../../components/ui'
+import { Button, Callout, cx, VisuallyHidden } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { formatAgo, formatDateTime, timeOf } from '../../lib/format'
 import { useDataSource } from '../../lib/dataSource'
 import { closeOffer, openOffer, useKeyShortcut } from '../../lib/router'
 import type { SalaryConfig } from '../../lib/salary'
 import { parseBreakdown, scoringFrom } from '../../lib/score'
-import { statusAtLeast } from '../../lib/status'
+import { statusAtLeast, wasSent } from '../../lib/status'
 import type { Offer, OfferDetails, ScoringProfile, Status } from '../../lib/types'
 import { ActionBar } from './ActionBar'
+import { CvCard } from './CvCard'
 import { DetailsHeader } from './DetailsHeader'
 import { Description } from './Description'
+import { FitCard } from './FitCard'
 import { candidateCasing, salaryThreshold } from './match'
 import { MatchCard } from './MatchCard'
+import { MessageCard } from './MessageCard'
+import { Outcome } from './Outcome'
 import type { ListPosition } from './position'
 import { SalaryBlock } from './SalaryBlock'
 import { TrackingForm } from './TrackingForm'
@@ -25,6 +28,8 @@ import './DetailsView.css'
 interface Props {
   // The open offer as the list has it (status changes show there at once).
   offer: Offer
+  // Which load of the list that is (useDashboard): the rest is read again with every new one.
+  version: number
   // ≥ 1024 px: the sticky pane beside the list. Below: a full-screen view over it.
   wide: boolean
   position: ListPosition | null
@@ -33,14 +38,15 @@ interface Props {
   salaryCfg: SalaryConfig
   getOffer: GetOffer
   updateOffer: UpdateOffer
+  // Null where CVs aren't made (the demo).
+  onRequestCv: ((offer: Offer) => void) | null
 }
 
-type Loaded = { id: string; attempt: number; details: OfferDetails | 'error' }
+type Loaded = { id: string; attempt: number; version: number; details: OfferDetails | 'error' }
 
-function Fact({ icon, label, children }: { icon: LucideIcon; label?: string; children: ReactNode }) {
+function Fact({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <li className="details__fact">
-      <Icon icon={icon} className="details__fact-icon" />
       {label && <VisuallyHidden>{label}: </VisuallyHidden>}
       {children}
     </li>
@@ -53,6 +59,7 @@ function Fact({ icon, label, children }: { icon: LucideIcon; label?: string; chi
 // the aside is its own scroller, so it carries its own scroll padding (DetailsView.css).
 export function DetailsView({
   offer,
+  version,
   wide,
   position,
   scoringProfile,
@@ -60,6 +67,7 @@ export function DetailsView({
   salaryCfg,
   getOffer,
   updateOffer,
+  onRequestCv,
 }: Props) {
   const { t, lang } = useI18n()
   const id = offer.external_id
@@ -70,16 +78,20 @@ export function DetailsView({
   const { changeStatus, saveNotes } = useTracking(getOffer, updateOffer)
   const { loadOfferDetails } = useDataSource()
 
+  // Again with every refresh: the requirements, the message and the reason a CV failed are only
+  // here. What is on screen stays until then, or if that fails.
   useEffect(() => {
     let current = true
     loadOfferDetails(id).then(
-      (details) => current && setLoaded({ id, attempt, details }),
-      () => current && setLoaded({ id, attempt, details: 'error' }),
+      (details) => current && setLoaded({ id, attempt, version, details }),
+      () =>
+        current &&
+        setLoaded((last) => (last?.id === id && last.attempt === attempt ? last : { id, attempt, version, details: 'error' })),
     )
     return () => {
       current = false
     }
-  }, [id, attempt, loadOfferDetails])
+  }, [id, attempt, version, loadOfferDetails])
 
   // Phone: the page behind goes inert and stops scrolling; its scroll position comes back on
   // close, whatever the browser did meanwhile.
@@ -123,12 +135,15 @@ export function DetailsView({
     if (nextId != null) openOffer(nextId)
     else closeOffer()
   }, [changeStatus, id, nextId])
-  const dismissable = offer.application_status !== 'DISMISSED'
+  const sent = wasSent(offer.application_status)
+  // Only once the details are as new as the row: an earlier attempt's reason says nothing now.
+  const cvError = loaded?.version === version ? (details?.analysis?.cvError ?? '') : ''
+  const dismissable = !sent && offer.application_status !== 'DISMISSED'
   useKeyShortcut('x', dismissable, dismiss)
   const onDismiss = dismissable ? dismiss : null
+  const onApplied = sent ? null : () => onStatus('APPLIED')
   // Desktop keys for the open offer (§4.7): o opens the original in a new tab, i marks it
-  // Interested through the same path (and toast with Undo) as the phone's Star, and only
-  // where the Star would show, so it never moves an offer back from a later stage.
+  // Interested, and never moves an offer back from a later stage.
   const url = offer.url
   const openOriginal = useCallback(() => {
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -147,9 +162,8 @@ export function DetailsView({
       <DetailsHeader
         wide={wide}
         position={position}
-        status={offer.application_status}
-        onStatus={onStatus}
         onDismiss={onDismiss}
+        onApplied={onApplied}
         url={offer.url}
       />
       {/* Keyed: what one offer loaded, typed or unfolded never shows on the next. */}
@@ -161,28 +175,14 @@ export function DetailsView({
           </h2>
           <ul className="details__facts">
             {offer.company && (
-              <Fact icon={Building2} label={t.details.company}>
-                {offer.company}
+              <Fact label={t.details.company}>
+                <strong className="details__company">{offer.company}</strong>
               </Fact>
             )}
-            {offer.location && (
-              <Fact icon={MapPin} label={t.details.location}>
-                {offer.location}
-              </Fact>
-            )}
-            {offer.remote_hint && (
-              <Fact icon={House} label={t.details.remoteHint}>
-                <span className="details__remote-hint">
-                  <strong>{t.offers.maybeBadge}:</strong> „{offer.remote_hint}”
-                </span>
-              </Fact>
-            )}
-            {offer.contract && (
-              <Fact icon={FileText} label={t.details.contract}>
-                {offer.contract}
-              </Fact>
-            )}
-            <Fact icon={Clock}>
+            {offer.location && <Fact label={t.details.location}>{offer.location}</Fact>}
+            {offer.contract && <Fact label={t.details.contract}>{offer.contract}</Fact>}
+            {offer.source && <Fact label={t.details.source}>{offer.source}</Fact>}
+            <Fact>
               {published ? (
                 <time dateTime={offer.published_at ?? undefined} title={formatDateTime(offer.published_at, lang)}>
                   {t.details.published(formatAgo(offer.published_at, lang))}
@@ -191,12 +191,13 @@ export function DetailsView({
                 t.details.publishedUnknown
               )}
             </Fact>
-            {offer.source && (
-              <Fact icon={Globe} label={t.details.source}>
-                {offer.source}
-              </Fact>
-            )}
           </ul>
+          {offer.remote_hint && (
+            <p className="details__remote-hint">
+              <VisuallyHidden>{t.details.remoteHint}: </VisuallyHidden>
+              <strong>{t.offers.maybeBadge}:</strong> „{offer.remote_hint}”
+            </p>
+          )}
           <SalaryBlock offer={offer} salaryCfg={salaryCfg} threshold={breakdown ? salaryThreshold(breakdown) : null} />
         </div>
 
@@ -213,19 +214,25 @@ export function DetailsView({
           </Callout>
         )}
 
+        <FitCard offer={offer} analysis={details?.analysis ?? null} loading={current == null} />
+        <Outcome offer={offer} onStatus={onStatus} />
+        {onRequestCv && !sent && <CvCard offer={offer} version={version} error={cvError} onRequest={onRequestCv} />}
+        {details?.analysis?.message && !sent && (
+          <MessageCard text={details.analysis.message} check={details.analysis.messageCheck} />
+        )}
+        <TrackingForm offer={offer} onStatus={onStatus} onSave={(notes) => saveNotes(id, notes)} />
+        {current !== 'error' && <Description text={details ? (details.description ?? '') : null} clamp={!wide} />}
         <MatchCard
           score={offer.score}
           breakdown={current === 'error' ? {} : breakdown}
           scoring={scoring}
           casing={casing}
           scoresRefreshedOn={scoresRefreshedOn}
+          // The requirements say more than the points once they are known.
+          folded={offer.fit != null}
         />
-        <TrackingForm offer={offer} onSave={(notes) => saveNotes(id, notes)} />
-        {current !== 'error' && <Description text={details ? (details.description ?? '') : null} clamp={!wide} />}
       </div>
-      {!wide && (
-        <ActionBar status={offer.application_status} onStatus={onStatus} onDismiss={onDismiss} url={offer.url} />
-      )}
+      {!wide && <ActionBar onDismiss={onDismiss} onApplied={onApplied} url={offer.url} />}
     </aside>
   )
 

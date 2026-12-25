@@ -3,8 +3,7 @@ import type { Messages } from '../../i18n'
 import { MIN_SCORES, PUBLISHED_WINDOWS, SORT_KEYS, WORK_MODES, type MinScore, type PublishedWindow } from '../../lib/prefs'
 import { STATUS_GROUPS } from '../../lib/status'
 
-// Option lists for the filter controls, from the i18n copy. Shared by the toolbar, the
-// Filters sheet and the chips row, so a label reads the same everywhere.
+// Option lists for the filter controls, from the i18n copy.
 
 export function windowOptions(t: Messages): ChoiceOption<PublishedWindow>[] {
   return PUBLISHED_WINDOWS.map((value) => ({ value, label: t.filters.windows[value] }))

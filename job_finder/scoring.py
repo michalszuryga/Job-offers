@@ -1,6 +1,7 @@
 import re
 from datetime import datetime, timezone
 from .salary import monthly_salary_pln, normalize_job_salary
+from .blockers import find_blockers
 from .sources.web_utils import region_outside, remote_hint
 
 # Bump when scoring logic changes so stored scores get recomputed on next load.
@@ -141,6 +142,7 @@ def score_job(job, cfg, now=None):
         job.rejected, job.reject_reason, job.score = True, "Remote-only preference", 0
         job.score_breakdown = {"hard_reject": "Remote-only preference"}
         return job
+    job.blockers = find_blockers(vars(job))
 
     candidate = cfg.get("candidate", {})
     weights = cfg.get("scoring", {}).get("weights", {})

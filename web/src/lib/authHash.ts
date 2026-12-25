@@ -8,6 +8,10 @@ export type AuthNotice = 'linkExpired'
 
 const ERROR_PARAMS = ['error', 'error_code', 'error_description']
 
+// The e-mails' one-time actions (lib/router.ts). A sign-in link carries the page's query, so a
+// failed one may be a link that already signed in and did its action: not to be done twice.
+const ACTION_PARAMS = ['mark', 'reason', 'company', 'decision']
+
 let pending: AuthNotice | null = null
 
 // Every link failure has the same way out (send a new link), so all of them read as expired.
@@ -20,13 +24,19 @@ export function parseAuthHash(hash: string): AuthNotice | null {
 
 type Win = { location: Pick<Location, 'hash' | 'pathname' | 'search'>; history: Pick<History, 'state' | 'replaceState'> }
 
-// Remembers the notice and strips the fragment, keeping the path, the query (?offer=) and
+function withoutActions(search: string): string {
+  const params = new URLSearchParams(search)
+  for (const name of ACTION_PARAMS) params.delete(name)
+  return params.size > 0 ? `?${params}` : ''
+}
+
+// Remembers the notice and strips the fragment and any action, keeping the path, ?offer= and
 // the history state, so a reload or a shared URL doesn't show the error again.
 export function captureAuthHash(win: Win = window): void {
   const notice = parseAuthHash(win.location.hash)
   if (!notice) return
   pending = notice
-  win.history.replaceState(win.history.state, '', win.location.pathname + win.location.search)
+  win.history.replaceState(win.history.state, '', win.location.pathname + withoutActions(win.location.search))
 }
 
 // Whether this page load opened a failed link: main.tsx won't hydrate the prerendered landing

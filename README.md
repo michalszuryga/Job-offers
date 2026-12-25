@@ -3,23 +3,32 @@
 [![Tests](https://github.com/michalszuryga/Job-offers/actions/workflows/tests.yml/badge.svg)](https://github.com/michalszuryga/Job-offers/actions/workflows/tests.yml)
 
 Collects QA job offers from Polish and international job boards, scores them
-against a candidate profile, and tracks applications. Runs a full fetch at 11:00
-and 18:00 Europe/Warsaw, a light one every 30 minutes on workdays, and e-mails the
-new offers after each fetch that found some.
+against a candidate profile, says how well each one fits a real CV, tailors that CV
+to the offer, and tracks applications. Runs a full fetch at 11:00 and 18:00
+Europe/Warsaw, a light one every 30 minutes on workdays, and e-mails the new offers
+after each fetch that found some.
 
 ## What it does
 
-- **19 sources:** No Fluff Jobs, Pracuj.pl, JustJoin.IT, Bulldogjob, TestDevJobs,
+- **20 sources:** No Fluff Jobs, Pracuj.pl, JustJoin.IT, Bulldogjob, TestDevJobs,
   CzyJestEldorado (aggregator), RemoteOK, We Work Remotely, Workable's public job
   search (every company on Workable), Himalayas and Solid.jobs (public APIs; full
-  fetches only; Himalayas offers link back to Himalayas, as its terms ask), plus companies' own
+  fetches only; Himalayas offers link back to Himalayas, as its terms ask), InfoJobs (Spain's
+  main board, official API; left out until `INFOJOBS_CLIENT_ID` / `INFOJOBS_CLIENT_SECRET` are set), plus companies' own
   ATS job boards (Greenhouse, Lever, Ashby, Recruitee, Workday, Workable, SmartRecruiters,
   TalentClue) listed in `config/companies.yaml` — product companies hiring remote QA
   in Europe and IT contractors staffing EU institutions.
-- **CV variants:** `python -m job_finder.cli cv-variants` builds ready-made CVs from
-  `../CV/cv.html` for the profiles in `config/cv_variants.yaml` (manual + API,
-  automation, EU / public sector) with tailor-cv's no-invention check, into
-  `../CV/variants/<key>.pdf`. Each offer in the e-mail says which one to send.
+- **Fit verdict:** each new offer's requirements are compared with a private bank of confirmed
+  facts about the owner: how many are met, which are missing, what rules the offer out. The
+  verdict (good, partial or weak fit) is counted by code from facts that exist, not guessed.
+- **Tailored CV:** made for strong offers by itself and for any other on one tap, in the e-mail or
+  the web app. Claude only proposes sentences: code lets in those whose words, deeds, numbers and limits
+  the facts or the base CV back, and a second reading looks for what code can't see. The e-mail
+  lists the new sentences, to read before sending. Runs on the owner's own computer
+  ([docs/LAPTOP.md](docs/LAPTOP.md)); the PDF comes by e-mail and in the web app.
+- **CV variants:** `python -m job_finder.cli cv-variants` builds ready-made CVs for the profiles in
+  `config/cv_variants.yaml` (manual + API, automation, EU / public sector) with the same check, into
+  `../CV/variants/<key>/<name> CV.pdf`. Each offer in the e-mail says which one to send.
 - **Weekly report** (Mondays at 11:00, `notify-weekly`): new and good offers, median time
   from publication to JOffers (per source; date-only boards and a new source's backlog
   left out), how many you marked Applied and how fast, the good offers still waiting,
@@ -29,7 +38,7 @@ new offers after each fetch that found some.
   once). Boards it finds wait as *pending* in `ats_companies`; the Monday report
   lists them with *Dodaj / Pomiń* links (web app `?company=ats/slug&decision=…`,
   rpc `decide_ats_company`). Approved boards are read like the configured ones.
-  Locally: `python -m job_finder.cli decide-ats greenhouse/fluxon approve`.
+  Locally: `python -m job_finder.cli decide-ats greenhouse/<slug> approve`.
 - **Potentially remote:** a hybrid or office offer whose text says full remote is
   possible ("hybrid in Gdańsk, fully remote work also possible", Pracuj.pl's
   "praca zdalna, praca hybrydowa") is kept instead of rejected, without remote
@@ -50,9 +59,9 @@ new offers after each fetch that found some.
   web app sets when you merely open one) and offers marked Not for me
   (`DISMISSED`) are removed after 14 days without appearing
   on their board, unless you recorded a rate or notice period; anything you've
-  triaged further is kept.
-- **Tracking:** application status, the rate and notice period you quoted, CV
-  highlights matched to each offer. `applied_at` is stamped the first time an
+  triaged further is kept, and so is an offer you asked a CV for, unless you marked
+  it Not for me since.
+- **Tracking:** application status, the rate and notice period you quoted. `applied_at` is stamped the first time an
   offer is marked `APPLIED` and is never cleared afterwards: moving the status
   back, or undoing the change, keeps the original date. **Not for me**
   (`DISMISSED`, button or `x` in the web app's details) sets the status and
@@ -60,42 +69,46 @@ new offers after each fetch that found some.
 - **Summary e-mail** after each fetch (fetch triggered by
   cron-job.org, GitHub's cron as a fallback; sent with Gmail SMTP), listing the
   offers that fetch added, best one in the subject, each with a one-tap
-  *Aplikowałem* link (`?offer=…&mark=applied`, sets Applied with Undo) and, in e-mails of up to
+  *Aplikowałem* link (`?offer=…&mark=applied`, sets Applied with Undo), a *Zrób CV pod tę ofertę* link
+  (`&mark=cv`, puts it in the queue) and, in e-mails of up to
   30 offers, one-tap reasons for not applying (`&mark=skip&reason=rate`, table `offer_skips`). The Monday
   report asks which applications got a reply (`&mark=interview` / `rejected`). The 11:00
   and 18:00 e-mails always go out; a fast run's only when it found something. The
-  full fetches rescore stored offers, so freshness and the stale-offer penalty stay current. If the fetch fails before it records
-  anything, the e-mail lists offers first seen in the last 24 h instead and says
-  "(24 h)" in the subject.
-- **Web app** (`web/`, React + TypeScript) with magic-link sign-in, built for
-  phone and laptop; the Streamlit dashboard is being phased out. On a laptop it
-  has keyboard triage (`j`/`k`, `o`, `i`, `x`, `/`; `?` lists them all and can
-  turn them off).
+  full fetches rescore stored offers, so freshness and the stale-offer penalty stay current. If the fetch fails before it
+  records anything and the last good one is over 12 hours old, the e-mail lists offers first seen in the last 24 h
+  instead and says "(24 h)" in the subject.
+- **Web app** (`web/`, React + TypeScript) with magic-link sign-in, in English and Polish,
+  built for phone and laptop; the Streamlit dashboard is being phased out. The list reads like
+  a departures board: age, title, hourly rate, what speaks against the offer in red, and how
+  many of its requirements you meet. Four tabs: *New*, *CVs* (ready and in the queue), *Applied*
+  (one tap records an interview or a rejection) and *All*. On a laptop it has keyboard triage
+  (`j`/`k`, `o`, `i`, `x`, `/`; `?` lists them all and can turn them off).
 
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/phone-list.png" width="240" alt="Offer list on a phone: the day's new offers with score rings, salaries and statuses">
-  <img src="docs/screenshots/phone-details.png" width="240" alt="Offer details on a phone: facts, salary, match score and the action bar">
+  <img src="docs/screenshots/phone-list.png" width="240" alt="Offer list on a phone: age, title, company, hourly rate and requirements met for each new offer, with reasons against an offer in red">
+  <img src="docs/screenshots/phone-details.png" width="240" alt="Offer details on a phone: the verdict, requirements met and missing, the CV for this offer, and the action bar">
 </p>
 
-*Phone: the day's new offers, and one offer's details with its status actions.*
+*Phone: the day's new offers, and one offer compared with the CV requirement by requirement.*
 
-![The offer list on a laptop, with the summary of the last fetch and keyboard hints](docs/screenshots/desktop-list.png)
+![The offer list on a laptop, with one offer and its CV open beside it](docs/screenshots/desktop-list.png)
 
-*Laptop: the list beside a summary of the last fetch; details open in the right pane.*
+*Laptop: the list, with an offer open beside it. With none open, that side says what to do next.*
 
 ![The public landing page](docs/screenshots/landing.png)
 
-*The public landing page, with a demo on sample data.*
+*The public landing page, with a demo on sample data. All screenshots show made-up offers.*
 
 ## Architecture
 
 ```
-cron-job.org 11/17 ─► GitHub Actions ─┐                                  ┌── Web app (GitHub Pages, Supabase Auth + RLS)
-  (GitHub cron :41 = fallback)       ├──► scrapers + scoring ──► Supabase Postgres
-Dashboard "Fetch live jobs" ──────────┘     (Python)              ├── Streamlit dashboard (legacy)
-                                                                  └──► e-mail summary (Gmail SMTP)
+cron-job.org 11/18 ─► GitHub Actions ─┐                              ┌──► web app (GitHub Pages, Supabase Auth + RLS)
+  (GitHub cron :41 = fallback)        ├─► scrapers + scoring ─► Supabase Postgres ─► Streamlit dashboard (legacy)
+Dashboard "Fetch live jobs" ──────────┘     (Python)             ▲   └──► e-mails (Gmail SMTP)
+                                                                 ▼
+             always-on computer, cron ─► `prepare` (Claude Code CLI): verdicts, tailored CVs, their e-mail
 ```
 
 - `job_finder/sources/` — one adapter per board, all returning the common `Job` model.
@@ -103,9 +116,14 @@ Dashboard "Fetch live jobs" ──────────┘     (Python)      
 - `job_finder/scoring.py` — the match score.
 - `job_finder/storage.py` — Postgres when `DATABASE_URL` is set, SQLite otherwise (local dev, tests).
 - `job_finder/app.py` — Streamlit dashboard.
-- `job_finder/cli.py` — `fetch`, `notify-summary` and `daily-due` (has this slot's fetch run?) for the scheduled run.
+- `job_finder/prepare.py` — the fit verdict, the queue of CVs asked for, and their e-mail.
+- `job_finder/cv_plan.py` — what a tailored CV may say: the check of every sentence, and the page itself.
+- `job_finder/tailor_cv.py` — the questions to Claude, the PDF and the notes for one offer.
+- `job_finder/blockers.py` — reasons against an offer that plain rules can find in its text.
+- `job_finder/cli.py` — `fetch`, `notify-summary` and `daily-due` (prints `yes` while this slot's fetch still
+  has to run) for the scheduled run, `prepare` for the always-on computer.
 - `web/` — the web app; talks to Supabase directly with the publishable key.
-- `db/web_access.sql` — row-level security and the one write function the web app may call.
+- `db/web_access.sql` — row-level security and the few functions the web app may write through.
 
 ## Run locally
 
@@ -121,7 +139,8 @@ python -m job_finder.cli notify-summary # prints the summary if SMTP_USER is uns
 
 Without `DATABASE_URL` everything runs against a local `jobs.db` SQLite file.
 To use the shared database, copy `.streamlit/secrets.toml.example` to
-`.streamlit/secrets.toml` (gitignored) and fill in the Supabase session-pooler URL.
+`.streamlit/secrets.toml` (gitignored) and fill in the Supabase session-pooler URL. The dashboard,
+`prepare`, `tailor-cv` and `decide-ats` read that file; for the other commands export `DATABASE_URL`.
 
 ### Web app
 
@@ -146,27 +165,21 @@ container, so they match CI (macOS and Windows ones are gitignored). To refresh 
 Once baselines are committed, the workflow's `visual` job compares them on every push
 (allowed to fail while it settles; diffs are uploaded as `visual-diffs`).
 
-### Tailor the CV to an offer
+### Judge offers and tailor the CV
 
 ```bash
-python -m job_finder.cli tailor-cv "<offer URL>"
+python -m job_finder.cli prepare --limit 2          # the queue, then the best new offers; e-mails the strong ones
+python -m job_finder.cli tailor-cv "<offer URL>"    # one CV now, for a stored offer or any offer page
 ```
 
-Runs locally through the Claude Code CLI (`claude -p`, your subscription — no API
-key, no tools). The base CV is `cv.html` in a folder outside this repo (`../CV`,
-or `JOFFERS_CV_DIR`); the tailored `.html` + `.pdf` (headless Chrome) and a `.md`
-with the changes and the offer's requirements the CV doesn't cover land in
-`<cv dir>/tailored/`. Claude may only re-word and re-order: employers, dates,
-roles, education, certificates and languages must match the base CV and skills
-must come from it, otherwise nothing is rendered. The offer is read from the
-database (`DATABASE_URL`, or `.streamlit/secrets.toml`), or from its page when it
-isn't stored; a stored offer moves to *CV generated* unless `--keep-status`.
+Both run locally through the Claude Code CLI (`claude -p`, your subscription — no API key, no
+tools). The base CV (`cv.html`) and the facts (`facts.yaml`) live in a folder outside this repo
+(`../CV`, or `JOFFERS_CV_DIR`). Each CV gets a folder of its own,
+`<cv dir>/tailored/<company> - <title>/`, with `<name> CV.pdf` (headless Chrome), the `.html` and
+`notes.md`: the new sentences, what changed, what the offer asks for that the CV doesn't have, and which
+sentences were refused. A stored offer's CV also appears in the web app; its status does not change.
 
-### Judge new offers and prepare CVs
-
-`python -m job_finder.cli prepare` compares new offers with a private fact bank
-(`<cv dir>/facts.yaml`), tailors the CV for the strong ones and e-mails them with the
-PDF attached. It runs on an always-on computer, see [docs/LAPTOP.md](docs/LAPTOP.md).
+How a CV is kept honest, and how to run `prepare` every few minutes: [docs/LAPTOP.md](docs/LAPTOP.md).
 Separately, every offer e-mail warns (⛔, plain rules, no AI) about a required language,
 weekly office days, a residence limit or a low rate (`job_finder/blockers.py`).
 
@@ -175,9 +188,12 @@ weekly office days, a residence limit or a low rate (`job_finder/blockers.py`).
 **Web app** — `.github/workflows/web-pages.yml` deploys `web/` to GitHub Pages.
 In Supabase enable the Data API (*Integrations → Data API*) with `public`
 exposed. Enable *Settings → Pages → Source: GitHub Actions*, add repository variables
-`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and apply `db/web_access.sql`.
-Access is limited to users listed in `app_members`; in Supabase Auth set the
-Site URL to the Pages URL and turn off new sign-ups once your account exists.
+`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. In a new project create the tables first
+(`DATABASE_URL="…" python -m job_finder.cli init-db`), then apply `db/web_access.sql`.
+Access is limited to users listed in `app_members`. The app never creates an account: add yours in
+the Supabase dashboard (*Authentication → Users*) and let it in with
+`insert into public.app_members (user_id) select id from auth.users where email = 'you@example.com';`.
+In Supabase Auth set the Site URL to the Pages URL and turn off new sign-ups.
 
 In Supabase *Authentication → Email Templates → Magic Link*, add a line under the
 link: `Or enter this code: {{ .Token }}`. An app installed to the iOS home screen
@@ -201,8 +217,9 @@ settings add:
 | Secret | `DATABASE_URL` | same Supabase session-pooler URL as the dashboard |
 | Secret | `SMTP_USER` | Gmail address the summary is sent from |
 | Secret | `SMTP_PASSWORD` | a Gmail app password (myaccount.google.com/apppasswords) |
-| Variable | `SUMMARY_TO` | recipient; defaults to `SMTP_USER` |
+| Secret | `SUMMARY_TO` | recipient, optional; defaults to `SMTP_USER`. A variable works too, but the public logs show it |
 | Variable | `APP_URL` | the web app's URL, for this repo `https://michalszuryga.github.io/Job-offers/` (the trailing `/` is optional); the e-mail links to its New view (`?view=new`) and to the best new offer (`?offer=…`) |
+
 Run it once by hand from *Actions → Daily fetch → Run workflow*.
 
 **Daily trigger (cron-job.org)** — GitHub's own cron proved unreliable (in
@@ -219,16 +236,17 @@ trigger is external. The owner's [cron-job.org](https://cron-job.org) account
   (GitHub → Settings → Developer settings → Fine-grained tokens), limited to this
   repository with *Actions: Read and write* only. It can start or cancel
   workflow runs here and nothing else. **It expires on 2027-06-14**:
-  when it does, the daily fetch silently falls back to GitHub's cron — create a
-  new token and paste it into the cron-job.org job's `Authorization` header.
+  when it does, the two full fetches silently fall back to GitHub's cron and the fast ones stop
+  altogether — create a new token and paste it into the `Authorization` header of all three
+  cron-job.org jobs.
 - Check it works: cron-job.org's job history should show HTTP 204, and
   *Actions → Daily fetch* gets a `workflow_dispatch` run at 11:00 and 18:00.
 
 A third job runs the **fast tier** on workdays: same URL, method and headers, body
 `{"ref":"main","inputs":{"tier":"fast"}}`, custom schedule minutes 15 and 45, hours
 7–21, Monday–Friday (Europe/Warsaw) — so it never lands on 11:00 / 18:00. It reads
-only the sources with `tier = "fast"` (APIs and light listings; not Pracuj.pl or
-CzyJestEldorado), never skips, and sends an e-mail only when it found new offers.
+only the sources with `tier = "fast"` (light listings and most ATS boards; not Pracuj.pl,
+CzyJestEldorado, Himalayas, Solid.jobs, InfoJobs or Workday), never skips, and sends an e-mail only when it found new offers.
 Only full fetches count for a slot (meta `last_full_fetch_at`).
 
 Scheduled runs (external or cron) skip when the current slot's fetch already happened — a slot runs

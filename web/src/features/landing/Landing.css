@@ -1,6 +1,6 @@
 /* The landing (plan §4.2): sticky nav, hero (2 columns from 1024 px), feature tiles, how the
-   score works, the privacy note and the footer. Tokens only, and flat: editorial, warm,
-   rules instead of boxes, no gradients (visual refresh). */
+   score works, the privacy note and the footer. Tokens only, and flat: the hero is the poster's
+   yellow, the rest ruled off on white, no boxes, no gradients. */
 .landing {
   display: flex;
   flex-direction: column;
@@ -14,8 +14,7 @@
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
-  border-block-end: 1px solid var(--line);
-  background: var(--canvas);
+  background: var(--bar);
 }
 
 .landing-nav__inner {
@@ -32,8 +31,12 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target);
+  /* As in the app's bar (AppBar.css): the mark without its square. */
+  --mark-bg: transparent;
+  --mark-ink: var(--on-bar);
+  margin-inline-start: -7px;
   border-radius: var(--radius-sm);
-  color: var(--fg);
+  color: var(--on-bar);
   text-decoration: none;
 }
 
@@ -54,20 +57,18 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--fg-muted);
+  color: var(--on-bar-muted);
   font-size: var(--fs-body);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   text-decoration: none;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
   .landing-nav__link:hover,
   .landing-nav__lang:hover {
-    background: var(--surface-2);
-    color: var(--fg);
+    background: transparent;
+    color: var(--on-bar);
   }
 }
 
@@ -89,12 +90,24 @@
 /* ---------- Hero ---------- */
 
 .hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: var(--space-12);
   inline-size: 100%;
   max-inline-size: var(--container-max);
   margin-inline: auto;
-  padding: var(--space-10) var(--gutter) var(--space-6);
+  padding: var(--space-8) var(--gutter) var(--space-10);
+}
+
+/* The yellow runs edge to edge; the content keeps to the column (.landing clips the rest). */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw);
+  z-index: -1;
+  background: var(--bar);
 }
 
 .hero__copy {
@@ -104,23 +117,16 @@
   min-inline-size: 0;
 }
 
-/* "Private beta" as a kicker: small caps in the accent, with a short rule before it. */
+/* "Private beta": a tag in ink, like a platform number. */
 .hero__kicker {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--brand-ink);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-xs);
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--on-bar);
+  color: var(--bar);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
   font-weight: var(--fw-bold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.hero__kicker::before {
-  content: '';
-  inline-size: 28px;
-  border-block-start: 1px solid currentColor;
 }
 
 .hero__title {
@@ -129,11 +135,12 @@
   line-height: var(--lh-display);
   font-weight: var(--fw-display);
   letter-spacing: var(--ls-display);
+  color: var(--on-bar);
 }
 
 .hero__lead {
   max-inline-size: 34em;
-  color: var(--fg-muted);
+  color: var(--on-bar-muted);
   font-size: var(--fs-body-lg);
   line-height: var(--lh-body-lg);
 }
@@ -154,7 +161,7 @@
 }
 
 .hero__note {
-  color: var(--fg-muted);
+  color: var(--on-bar-muted);
   font-size: var(--fs-sm);
   line-height: var(--lh-sm);
   font-weight: var(--fw-sm);
@@ -176,7 +183,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
     align-items: center;
     column-gap: var(--space-16);
-    padding-block: var(--space-16) var(--space-8);
+    padding-block: var(--space-10) var(--space-16);
   }
 
   .hero__preview {
@@ -213,11 +220,11 @@
   line-height: var(--lh-body-lg);
 }
 
-/* Ruled columns on the page rather than cards (visual refresh). */
+/* Ruled columns on the page rather than cards. */
 .feature,
 .how__card,
 .privacy-note {
-  border-block-start: 1px solid var(--fg);
+  border-block-start: 2px solid var(--fg);
 }
 
 /* ---------- Feature tiles ---------- */
@@ -254,10 +261,10 @@
 }
 
 .feature__title {
-  font-family: var(--font-serif);
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: var(--fw-semibold);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.015em;
 }
 
 .feature__body {

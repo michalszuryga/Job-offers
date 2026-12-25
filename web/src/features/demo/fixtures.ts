@@ -1,3 +1,6 @@
+import type { Analysis, Blocker, Covered, Fit, Verdict } from '../../lib/fit'
+import { orderOffers } from '../../lib/format'
+import { DEFAULT_FILTERS } from '../../lib/prefs'
 import { SCORE_DEFAULTS, SCORE_MAX, type CategoryKey, type PenaltyKey } from '../../lib/score'
 import { monthlySalaryPln } from '../../lib/salary'
 import type { Dashboard, FetchRun, Offer, OfferDetails, ScoringProfile, Status } from '../../lib/types'
@@ -28,6 +31,10 @@ interface Sample {
   // What score_job() would give, by category; null for an offer not scored yet.
   points: Points | null
   terms?: { roles?: string[]; technologies?: string[]; domains?: string[]; ai?: string[] }
+  // How the offer fits the candidate's CV, as prepare.py's judge() stores it; missing for an
+  // offer not analysed yet.
+  fit?: { verdict: Verdict; needs: readonly (readonly [text: string, covered: Covered, core?: true])[]; message?: string }
+  blockers?: Blocker[]
   // Collapsed onto one line, as the boards serve it (lib/description.ts rebuilds it).
   description: string
 }
@@ -47,6 +54,18 @@ const SAMPLES: readonly Sample[] = [
     hoursAgo: 3,
     points: { role: 20, technology: 17, domain: 10, remote: 15, contract: 10, seniority: 5, language: 5, freshness: 10 },
     terms: { roles: ['qa engineer'], technologies: ['playwright', 'typescript', 'api testing', 'sql'], domains: ['healthcare'] },
+    fit: {
+      verdict: 'strong',
+      needs: [
+        ['5+ years in software testing', 'yes', true],
+        ['Playwright or Cypress', 'yes', true],
+        ['API testing and SQL', 'yes', true],
+        ['Fluent English', 'yes'],
+        ['CI pipelines', 'partial'],
+      ],
+      message:
+        'Hello, I have tested web apps and REST APIs for six years, three of them in healthcare, with Playwright and SQL. I can start in a month. Would a short call this week work for you?',
+    },
     description:
       'Northbeam Health builds a patient portal used by 400 clinics across Europe. We are looking for a Senior QA Engineer to own the test strategy of the portal and its public API. Responsibilities • Design and maintain end-to-end tests in Playwright and TypeScript • Test REST APIs and write SQL to check data in PostgreSQL • Pair with developers on testability • Keep the CI pipeline fast and green Requirements • 5+ years in software testing • Strong Playwright or Cypress • API testing and SQL • Fluent English Benefits • 100% remote • B2B contract • Private medical care • Training budget',
   },
@@ -61,6 +80,16 @@ const SAMPLES: readonly Sample[] = [
     hoursAgo: 5,
     points: { role: 15, technology: 7, remote: 15, contract: 10, language: 5, freshness: 10, salary_bonus: 15 },
     terms: { roles: ['qa engineer'], technologies: ['postman', 'api testing'] },
+    fit: {
+      verdict: 'strong',
+      needs: [
+        ['3+ lata doświadczenia w testowaniu', 'yes', true],
+        ['Bardzo dobra znajomość Postmana', 'yes', true],
+        ['Projektowanie przypadków testowych', 'yes', true],
+        ['Angielski na poziomie B2', 'yes'],
+        ['Newman', 'no'],
+      ],
+    },
     description:
       'Kestrel Cloud runs infrastructure monitoring for 2 000 engineering teams. Join the platform squad as a QA Engineer focused on our public API. Twoje zadania • Testy API w Postmanie i Newmanie • Projektowanie przypadków testowych dla nowych endpointów • Analiza logów i zgłaszanie błędów • Współpraca z zespołem w Berlinie i Warszawie Wymagania • 3+ lata doświadczenia w testowaniu • Bardzo dobra znajomość Postmana • Angielski na poziomie B2 Oferujemy • Stawka 140–170 PLN/h na B2B • Praca w pełni zdalna • Elastyczne godziny',
   },
@@ -82,6 +111,17 @@ const SAMPLES: readonly Sample[] = [
       technologies: ['playwright', 'typescript', 'api testing', 'github actions'],
       ai: ['github copilot'],
     },
+    fit: {
+      verdict: 'medium',
+      needs: [
+        ['4+ lata w automatyzacji testów', 'partial', true],
+        ['TypeScript na co dzień', 'partial', true],
+        ['Playwright', 'yes', true],
+        ['Narzędzia AI, np. GitHub Copilot', 'yes'],
+        ['Testy kontraktowe API', 'no'],
+        ['GitHub Actions', 'yes'],
+      ],
+    },
     description:
       'Fernway Logistics plans delivery routes for 30 000 vans a day. We need an automation-minded QA engineer for our route planner. Zakres obowiązków • Rozwój testów end-to-end w Playwright i TypeScript • Testy kontraktowe API • Utrzymanie pipeline’ów w GitHub Actions Nasze wymagania • 4+ lata w automatyzacji testów • TypeScript na co dzień • Doświadczenie z narzędziami AI, np. GitHub Copilot Co oferujemy • Umowa o pracę • Praca zdalna w UE • Budżet szkoleniowy',
   },
@@ -97,6 +137,16 @@ const SAMPLES: readonly Sample[] = [
     status: 'INTERESTED',
     points: { role: 15, technology: 6, remote: 15, contract: 10, seniority: 5, language: 5, freshness: 9, salary_bonus: 15 },
     terms: { roles: ['test engineer'], technologies: ['sql'] },
+    fit: {
+      verdict: 'medium',
+      needs: [
+        ['3+ years testing mobile apps', 'partial', true],
+        ['Exploratory and regression testing', 'yes', true],
+        ['Checking analytics events with SQL', 'yes'],
+        ['English B2+', 'yes'],
+        ['Appium', 'no'],
+      ],
+    },
     description:
       'Tidewater Games makes puzzle games played by 12 million people a month. Help us ship weekly releases on iOS and Android without breaking a level. Responsibilities • Exploratory and regression testing on real devices • Writing clear bug reports with video • Checking analytics events with SQL Requirements • 3+ years testing mobile apps • Attention to detail • English B2+ Nice to have • Appium • A love of puzzle games',
   },
@@ -149,8 +199,9 @@ const SAMPLES: readonly Sample[] = [
     hoursAgo: 98,
     points: { role: 20, technology: 10, remote: 15, contract: 10, language: 5, ai: 5, freshness: 5 },
     terms: { roles: ['qa engineer'], technologies: ['typescript'], ai: ['ai', 'claude code'] },
+    blockers: [{ what: 'wymagany niemiecki', phrase: 'Niemiecki B2 do rozmów ze szkołami' }],
     description:
-      'Quillmark helps 900 schools write and grade assignments. We use AI in the product and in how we test it. Twoja rola • Testujesz funkcje oparte na modelach językowych • Budujesz zestawy przykładów do oceny odpowiedzi • Automatyzujesz testy w TypeScript Kogo szukamy? • Osoby z 3+ latami w QA • Ciekawości, jak testować AI • Doświadczenia z Claude Code lub podobnymi narzędziami Oferujemy • B2B • Pracę zdalną • Sprzęt do wyboru',
+      'Quillmark helps 900 schools write and grade assignments. We use AI in the product and in how we test it. Twoja rola • Testujesz funkcje oparte na modelach językowych • Budujesz zestawy przykładów do oceny odpowiedzi • Automatyzujesz testy w TypeScript Kogo szukamy? • Osoby z 3+ latami w QA • Ciekawości, jak testować AI • Doświadczenia z Claude Code lub podobnymi narzędziami • Niemiecki B2 do rozmów ze szkołami Oferujemy • B2B • Pracę zdalną • Sprzęt do wyboru',
   },
   {
     slug: 'orbit-manual-qa',
@@ -238,6 +289,25 @@ const sum = (points: Points) => Object.values(points).reduce((total, value) => t
 // Clamped like score_job(), so every demo score reconciles with its breakdown.
 const scoreOf = (points: Points | null) => (points ? Math.max(0, Math.min(SCORE_MAX, sum(points))) : null)
 
+// The counts the list shows, from the same requirements the details list (storage.save_ai_analysis).
+function fitOf({ fit }: Sample): Fit | null {
+  if (!fit) return null
+  const texts = (covered: Covered) => fit.needs.filter((need) => need[1] === covered).map((need) => need[0])
+  return { verdict: fit.verdict, met: texts('yes').length, total: fit.needs.length, missing: texts('no'), blocker: '' }
+}
+
+function analysisOf({ fit }: Sample): Analysis | null {
+  if (!fit) return null
+  return {
+    requirements: fit.needs.map(([text, covered, core = false]) => ({ text, covered, core })),
+    nice: [],
+    sameAs: '',
+    message: fit.message ?? '',
+    messageCheck: [],
+    cvError: '',
+  }
+}
+
 function offerOf(sample: Sample, now: number): Offer {
   const [min, max, currency, period] = sample.salary ?? [null, null, null, null]
   return {
@@ -258,6 +328,8 @@ function offerOf(sample: Sample, now: number): Offer {
     applied_rate: sample.rate ?? '',
     notice_period: sample.notice ?? '',
     applied_at: sample.appliedDaysAgo == null ? null : new Date(now - sample.appliedDaysAgo * DAY).toISOString(),
+    fit: fitOf(sample),
+    blockers: sample.blockers ?? [],
   }
 }
 
@@ -268,9 +340,10 @@ export function demoOffers(now: number): Offer[] {
 
 export const DEMO_NEW_IDS: ReadonlySet<string> = new Set(NEW_SLUGS.map(idOf))
 
-// The landing's phone preview: the three new offers and one already marked, best first.
+// The landing's phone preview: the three new offers and one already marked, in the list's order.
 export function previewOffers(now: number): Offer[] {
-  return demoOffers(now).filter((offer) => DEMO_NEW_IDS.has(offer.external_id) || offer.application_status === 'INTERESTED')
+  const offers = demoOffers(now).filter((offer) => DEMO_NEW_IDS.has(offer.external_id) || offer.application_status === 'INTERESTED')
+  return orderOffers(offers, DEFAULT_FILTERS, SCORE_DEFAULTS.salary_bonus ?? {})
 }
 
 function lastRun(now: number): FetchRun {
@@ -359,5 +432,6 @@ export function demoDetails(offer: Offer): OfferDetails | null {
     description: sample.description,
     score_breakdown: breakdownOf(sample, offer),
     matched_keywords: keywords.length ? keywords.join(', ') : null,
+    analysis: analysisOf(sample),
   }
 }

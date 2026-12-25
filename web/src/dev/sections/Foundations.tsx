@@ -6,6 +6,7 @@ import { Example, Section, Specimen } from '../KitParts'
 const COLOURS = [
   { label: 'Surfaces and lines', tokens: ['canvas', 'surface', 'surface-2', 'surface-raised', 'line', 'line-strong'] },
   { label: 'Text and brand', tokens: ['fg', 'fg-muted', 'brand', 'brand-hover', 'brand-tint', 'brand-ink'] },
+  { label: 'Bar and signal', tokens: ['bar', 'on-bar', 'on-bar-muted', 'signal', 'on-signal'] },
   {
     label: 'Tones',
     tokens: ['success', 'success-tint', 'info', 'info-tint', 'warning', 'warning-tint', 'danger', 'danger-tint'],
@@ -20,11 +21,10 @@ const TYPE = [
   { token: 'h3', sample: 'Why 75?' },
   { token: 'h4', sample: 'Requirements' },
   { token: 'title', sample: 'QA Automation Engineer' },
-  { token: 'body-lg', sample: 'Twice a day, around 11:00 and 18:00, JOffers checks the boards and scores each offer.' },
+  { token: 'body-lg', sample: 'All day on workdays, JOffers checks the boards and scores each offer.' },
   { token: 'body', sample: '2 new · fetched 2 h ago' },
   { token: 'sm', sample: 'Acme · Remote · B2B · Board A' },
   { token: 'xs', sample: 'Private beta' },
-  { token: 'num-lg', sample: '75' },
 ]
 
 const RADII = ['sm', 'md', 'lg', 'xl', 'full']

@@ -1,14 +1,18 @@
 import { BAND_THRESHOLDS } from './score'
 import { STATUSES, type Status } from './types'
 
-// Filters stay in localStorage (plan header). Saved with a version since P6 (v2), so the
-// one-time migration below can tell an old value from one picked since.
+// Filters stay in localStorage, saved with a version so the migration below can tell what an
+// older value meant.
 export const FILTERS_KEY = 'joffers-filters'
-const VERSION = 2
+const VERSION = 3
 
-// 'new' is the last fetch's new offers whatever their dates say (§4.5); the rest go by
-// publication date. In toolbar order.
-export const PUBLISHED_WINDOWS = ['new', '24h', '3d', '7d', 'any'] as const
+// The tabs over the list. 'new' is the last day's new offers whatever their dates say, 'cv' the
+// ones with a tailored CV still to send, 'sent' the applications, 'all' everything.
+export const VIEWS = ['new', 'cv', 'sent', 'all'] as const
+export type View = (typeof VIEWS)[number]
+
+// By publication date; only the All view has it.
+export const PUBLISHED_WINDOWS = ['any', '24h', '3d', '7d'] as const
 export type PublishedWindow = (typeof PUBLISHED_WINDOWS)[number]
 
 // Min score presets: the score bands' lower edges (§4.6).
@@ -25,6 +29,7 @@ export const WORK_MODES = ['remote', 'maybe', 'all'] as const
 export type WorkMode = (typeof WORK_MODES)[number]
 
 export interface Filters {
+  view: View
   window: PublishedWindow
   minScore: MinScore
   status: Status | 'ALL'
@@ -35,7 +40,8 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Readonly<Filters> = {
-  window: 'new',
+  view: 'new',
+  window: 'any',
   minScore: 0,
   status: 'ALL',
   source: 'ALL',
@@ -44,17 +50,26 @@ export const DEFAULT_FILTERS: Readonly<Filters> = {
   work: 'remote',
 }
 
-// What narrows the list beyond the time window: the chips, the Filters badge and "Clear all".
-export const FILTER_FIELDS = ['minScore', 'status', 'source', 'query', 'work'] as const
+// What can narrow the list: the chips, the Filters badge and "Clear all".
+export const FILTER_FIELDS = ['window', 'minScore', 'status', 'source', 'query', 'work'] as const
 export type FilterField = (typeof FILTER_FIELDS)[number]
 
-export function activeFilters(filters: Filters): FilterField[] {
-  return FILTER_FIELDS.filter((field) => filters[field] !== DEFAULT_FILTERS[field])
+// Which of them each view uses. The CVs and the applications are few and already chosen, so
+// only looking one up makes sense there.
+export const VIEW_FILTERS: Readonly<Record<View, readonly FilterField[]>> = {
+  new: ['minScore', 'source', 'query', 'work'],
+  cv: ['source', 'query'],
+  sent: ['source', 'query'],
+  all: FILTER_FIELDS,
 }
 
-// The window and the sort stay: neither is a filter you clear.
+export function activeFilters(filters: Filters): FilterField[] {
+  return VIEW_FILTERS[filters.view].filter((field) => filters[field] !== DEFAULT_FILTERS[field])
+}
+
+// The view and the sort stay: neither is a filter you clear.
 export function clearFilters(filters: Filters): Filters {
-  return { ...filters, minScore: 0, status: 'ALL', source: 'ALL', query: '', work: 'remote' }
+  return { ...DEFAULT_FILTERS, view: filters.view, sort: filters.sort }
 }
 
 // The highest preset at or below `score`: a v1 free-typed 70 becomes 65, never 80.
@@ -79,9 +94,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T => list.includes(value as T)
 
 // Field by field, so one bad value (a hand edit, an older build) doesn't reset the rest.
-// v1 (no version) is migrated once: its default '24h' meant "what's new", which is the New
-// view now; saved back as v2, a 24 h picked later stays. hideReviewed is dropped ("To review"
-// in Status replaces it).
+// Until v3 the window held 'new' beside the dates; a date window there meant every offer of
+// those days, which is the All view. In v1 (no version) the default '24h' meant "what's new".
 export function parseFilters(raw: string | null): Filters {
   let stored: unknown = null
   try {
@@ -91,10 +105,12 @@ export function parseFilters(raw: string | null): Filters {
   }
   if (!isRecord(stored)) return { ...DEFAULT_FILTERS }
   const { window, minScore, status, source, query, sort, work } = stored
-  const legacy = !('v' in stored)
-  const published = legacy && window === '24h' ? 'new' : window
+  const older = typeof stored.v !== 'number' || stored.v < 3
+  const dated = oneOf(PUBLISHED_WINDOWS, window) && !(window === '24h' && !('v' in stored))
+  const view = older && dated ? 'all' : stored.view
   return {
-    window: oneOf(PUBLISHED_WINDOWS, published) ? published : DEFAULT_FILTERS.window,
+    view: oneOf(VIEWS, view) ? view : DEFAULT_FILTERS.view,
+    window: dated ? window : DEFAULT_FILTERS.window,
     minScore: typeof minScore === 'number' && Number.isFinite(minScore) ? snapMinScore(minScore) : DEFAULT_FILTERS.minScore,
     status: status === 'ALL' || oneOf(STATUSES, status) ? status : DEFAULT_FILTERS.status,
     source: typeof source === 'string' ? source : DEFAULT_FILTERS.source,
@@ -113,9 +129,9 @@ export function loadFilters(storage: Store | null = browserStorage()): Filters {
 }
 
 export function saveFilters(filters: Filters, storage: Store | null = browserStorage()): void {
-  const { window, minScore, status, source, query, sort, work } = filters
+  const { view, window, minScore, status, source, query, sort, work } = filters
   try {
-    storage?.setItem(FILTERS_KEY, JSON.stringify({ v: VERSION, window, minScore, status, source, query, sort, work }))
+    storage?.setItem(FILTERS_KEY, JSON.stringify({ v: VERSION, view, window, minScore, status, source, query, sort, work }))
   } catch {
     // Private mode, quota or blocked storage: filters just won't be remembered.
   }

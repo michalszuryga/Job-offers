@@ -40,8 +40,12 @@ _CHALLENGE_MARKERS = (
 )
 
 
+# The script that guards an ordinary form; a career page has one too.
+_FORM_CAPTCHA = re.compile(r"<script[^>]*\brecaptcha\b[^>]*>", re.I)
+
+
 def _looks_like_challenge_page(html: str) -> bool:
-    sample = html[:4000].lower()
+    sample = _FORM_CAPTCHA.sub("", html[:4000]).lower()
     return any(marker in sample for marker in _CHALLENGE_MARKERS)
 
 

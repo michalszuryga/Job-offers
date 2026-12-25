@@ -63,6 +63,15 @@
   --button-border: var(--danger);
 }
 
+/* Yellow, for the one thing worth doing next, like a CV that is ready. The ink edge is what
+   sets it off from a white page. */
+.ui-button--signal {
+  --button-fg: var(--on-signal);
+  --button-bg: var(--signal);
+  --button-bg-hover: var(--signal);
+  --button-border: var(--brand);
+}
+
 @media (hover: hover) {
   .ui-button:not(:disabled, [aria-disabled='true']):hover {
     background: var(--button-bg-hover);

@@ -40,43 +40,27 @@
   }
 }
 
-/* OfferCard silhouette: the same surface, radius, padding and shadow as a card. */
+/* OfferCard silhouette: the same columns, line heights and hairline as a row. */
 .ui-skeleton-card {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr) 40px;
   align-items: start;
   gap: var(--space-3);
-  padding: var(--card-pad-y) var(--card-pad-x);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-3) var(--gutter);
+  border-block-end: 1px solid var(--line);
 }
 
 .ui-skeleton-card__body {
   display: grid;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .ui-skeleton-card__row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  block-size: var(--lh-sm);
 }
 
 .ui-skeleton-card__row--title {
   block-size: var(--lh-title);
-}
-
-.ui-skeleton-card__row--meta {
-  block-size: var(--lh-sm);
-}
-
-/* Tall enough for the status pill or "New" badge that ends this row. */
-.ui-skeleton-card__row--salary {
-  block-size: 20px;
-}
-
-.ui-skeleton-card__pill {
-  border-radius: var(--radius-full);
 }

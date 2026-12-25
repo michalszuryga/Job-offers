@@ -12,7 +12,7 @@ import './Privacy.css'
 // No supabase-js here: Sign out loads it on click.
 
 // Bump with any change to what the page says.
-const UPDATED = '2026-10-11'
+const UPDATED = '2026-12-25'
 const PUODO_URL = 'https://uodo.gov.pl/'
 
 // Another tab signing in or out changes the answer.
@@ -107,6 +107,7 @@ export function Privacy() {
           <ul>
             <li>{copy.data.email}</li>
             <li>{copy.data.tracking}</li>
+            <li>{copy.data.cv}</li>
             <li>{copy.data.logs}</li>
           </ul>
           <p>{copy.data.offers}</p>

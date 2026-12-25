@@ -35,8 +35,8 @@ highlights:
 
   - text: >-
       Developed and maintained automated tests using Cypress and JavaScript
-      (~20% of the role) at an enterprise software company, testing web
-      applications and an Electronic Document Management / ETL platform.
+      at an enterprise software company, testing web applications and an
+      Electronic Document Management / ETL platform.
     tags: [cypress, javascript, enterprise software]
 
   - text: >-
@@ -53,8 +53,3 @@ highlights:
       administration, verifying data integrity and regulatory workflow
       compliance.
     tags: [e-government]
-
-  - text: >-
-      Git/GitHub-based workflows and CI/CD pipelines across all roles, using
-      Chrome DevTools and CloudWatch for debugging and monitoring.
-    tags: [git, github, ci/cd, chrome devtools, cloudwatch]

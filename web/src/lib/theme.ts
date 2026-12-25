@@ -36,11 +36,11 @@ export function toHex(computed: string): string {
   return `#${hex.join('')}`.toUpperCase()
 }
 
-// The app bar's --surface in one scheme, resolved from tokens.css: the colours the head
+// The app bar's colour in one scheme, resolved from tokens.css: the colours the head
 // script's map mirrors (theme.test and brand.spec keep the two equal), so none is copied here.
-function surfaceColor(scheme: Scheme): string {
+function barColor(scheme: Scheme): string {
   const probe = document.createElement('span')
-  probe.style.cssText = `position:absolute;visibility:hidden;color-scheme:${scheme};background-color:var(--surface)`
+  probe.style.cssText = `position:absolute;visibility:hidden;color-scheme:${scheme};background-color:var(--bar)`
   document.body.append(probe)
   const color = getComputedStyle(probe).backgroundColor
   probe.remove()
@@ -52,7 +52,7 @@ export function applyTheme(pref: ThemePref): void {
   if (pref === 'auto') root.removeAttribute('data-theme')
   else root.setAttribute('data-theme', pref)
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', colorSchemeFor(pref))
-  const colors = { light: surfaceColor('light'), dark: surfaceColor('dark') }
+  const colors = { light: barColor('light'), dark: barColor('dark') }
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     meta.setAttribute('content', themeColorFor(pref, meta.getAttribute('media'), colors))
   }

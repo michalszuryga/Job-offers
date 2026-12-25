@@ -8,7 +8,6 @@ import { IconButton } from './IconButton'
 import { Kbd } from './Kbd'
 import { Logo } from './Logo'
 import { RadioChips } from './RadioChips'
-import { SegmentedControl } from './SegmentedControl'
 import { Select } from './Select'
 import { TextField } from './TextField'
 import { VisuallyHidden } from './VisuallyHidden'
@@ -173,25 +172,7 @@ describe('Select', () => {
   })
 })
 
-describe('SegmentedControl and RadioChips', () => {
-  const windows = [
-    { value: 'new', label: 'New' },
-    { value: '24h', label: '24 h' },
-    { value: '3d', label: '3 days' },
-    { value: '7d', label: '7 days' },
-    { value: 'any', label: 'Any time' },
-  ] as const
-
-  test('segments are native radios in a fieldset, one name, one checked', () => {
-    const html = render(el(SegmentedControl, { legend: 'Published', hideLegend: true, options: windows, value: '24h', onChange: noop }))
-    expect(html).toMatch(/^<fieldset class="ui-segmented"><legend class="ui-segmented__legend visually-hidden">Published<\/legend>/)
-    const inputs = radios(html)
-    expect(inputs).toHaveLength(5)
-    expect(new Set(inputs.map((radio) => radio.match(/name="([^"]+)"/)?.[1])).size).toBe(1)
-    expect(inputs.filter((radio) => radio.includes('checked=""'))).toEqual([expect.stringContaining('value="24h"')])
-    expect(html).toContain('<span class="ui-segmented__label">Any time</span>')
-  })
-
+describe('RadioChips', () => {
   test('chips take numbers and mark every option with a hidden check', () => {
     const presets = [
       { value: 0, label: 'Any score' },
@@ -204,6 +185,9 @@ describe('SegmentedControl and RadioChips', () => {
     const inputs = radios(html)
     expect(inputs.filter((radio) => radio.includes('checked=""'))).toEqual([expect.stringContaining('value="65"')])
     expect(inputs.filter((radio) => radio.includes('name="min-score"'))).toHaveLength(4)
+    // Without a name of their own the four still make one group.
+    const unnamed = radios(render(el(RadioChips, { legend: 'Min score', options: presets, value: 65, onChange: noop })))
+    expect(new Set(unnamed.map((radio) => radio.match(/name="([^"]+)"/)?.[1])).size).toBe(1)
     const checks = html.match(/<svg[^>]*\bui-chips__check\b[^>]*>/g) ?? []
     expect(checks).toHaveLength(4)
     for (const check of checks) expect(check).toContain('aria-hidden="true"')

@@ -153,7 +153,7 @@
         "stale_offer_penalty": -15,
         "salary_bonus": 15,
         "salary_assessment": {
-          "estimated_monthly_pln": 28160.0,
+          "estimated_monthly_pln": 29568.0,
           "threshold_pln": 15000,
           "minimum_of_range_used": true
         },

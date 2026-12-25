@@ -8,7 +8,6 @@ import { Badge } from './Badge'
 import { Callout } from './Callout'
 import { EmptyState } from './EmptyState'
 import { ScoreBar } from './ScoreBar'
-import { ScoreRing } from './ScoreRing'
 import { Skeleton, SkeletonCard } from './Skeleton'
 import { StatusPill } from './StatusPill'
 
@@ -20,16 +19,6 @@ const el = <P extends object>(type: (props: P) => ReactNode, props: P): ReactEle
 
 const render = (element: ReactElement, lang: Lang = 'en') =>
   renderToStaticMarkup(el(I18nProvider, { lang, children: element }))
-
-// The painted arc of a ring: dash plus one stroke of round caps, as a share of the circle.
-function arcShare(html: string): number {
-  const arc = html.match(/class="ui-score-ring__arc"[^>]*>/)?.[0]
-  if (!arc) return 0
-  const r = Number(arc.match(/ r="([\d.]+)"/)?.[1])
-  const stroke = Number(arc.match(/stroke-width="([\d.]+)"/)?.[1])
-  const dash = Number(arc.match(/stroke-dasharray="([\d.]+) /)?.[1])
-  return (dash + stroke) / (2 * Math.PI * r)
-}
 
 describe('StatusPill', () => {
   test.each(STATUSES)('%s shows its label, never the enum', (status) => {
@@ -49,47 +38,6 @@ describe('StatusPill', () => {
   test('an unknown or missing status renders nothing', () => {
     expect(render(el(StatusPill, { status: 'ARCHIVED' }))).toBe('')
     expect(render(el(StatusPill, { status: null }))).toBe('')
-  })
-})
-
-describe('ScoreRing', () => {
-  test('screen readers get one phrase; the drawn number is hidden', () => {
-    const html = render(el(ScoreRing, { score: 75 }))
-    expect(html).toContain('<span class="visually-hidden">Match 75 of 100, Strong match</span>')
-    expect(html).toContain('<span class="ui-score-ring__value" aria-hidden="true">75</span>')
-    expect(html).toContain('ui-score-ring--strong')
-  })
-
-  test('the band word beside the ring is not read twice', () => {
-    const html = render(el(ScoreRing, { score: 82, size: 64, showBand: true }))
-    expect(html).toContain('<span class="ui-score-ring__band" aria-hidden="true">Top match</span>')
-    expect(html).toContain('ui-score-ring--64')
-  })
-
-  test('the number is rounded and banded as shown', () => {
-    const html = render(el(ScoreRing, { score: 64.6 }))
-    expect(html).toContain('Match 65 of 100, Strong match')
-  })
-
-  test.each([25, 50, 75, 100])('arc length is proportional to %i', (score) => {
-    expect(arcShare(render(el(ScoreRing, { score })))).toBeCloseTo(score / 100, 2)
-    expect(arcShare(render(el(ScoreRing, { score, size: 64 })))).toBeCloseTo(score / 100, 2)
-  })
-
-  test('zero draws the track only', () => {
-    const html = render(el(ScoreRing, { score: 0 }))
-    expect(html).not.toContain('ui-score-ring__arc')
-    expect(html).toContain('Match 0 of 100, Low match')
-  })
-
-  test('unscored: dashed ring, a dash, and the band word', () => {
-    const html = render(el(ScoreRing, { score: null }))
-    expect(html).toContain('ui-score-ring--none')
-    expect(html).not.toContain('ui-score-ring__arc')
-    expect(html).toMatch(/ui-score-ring__track"[^>]*stroke-dasharray=/)
-    expect(html).toContain('aria-hidden="true">–</span>')
-    expect(html).toContain('<span class="visually-hidden">Not scored</span>')
-    expect(render(el(ScoreRing, { score: null }), 'pl')).toContain('>Bez oceny<')
   })
 })
 

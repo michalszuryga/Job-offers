@@ -1,0 +1,85 @@
+/* ViewTabs: the lists as tabs on the yellow bar, the current one ruled off in ink. */
+.views {
+  display: flex;
+  align-self: stretch;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.views__tab {
+  position: relative;
+  display: flex;
+  min-inline-size: var(--target);
+}
+
+/* The real radio, invisible but on top, so clicks and .check() land on the input itself. */
+.views__input {
+  position: absolute;
+  inset: 0 -10px;
+  inline-size: calc(100% + 20px);
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Weight never changes with selection, so picking a tab can't shift its neighbours. */
+.views__label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-block: 3px solid transparent;
+  color: var(--on-bar-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.views__count {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .views__input:hover + .views__label {
+    color: var(--on-bar);
+  }
+}
+
+.views__input:checked + .views__label {
+  border-block-end-color: currentColor;
+  color: var(--on-bar);
+}
+
+.views__input:focus-visible + .views__label {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+/* The smallest phones: Polish names with counts beside the Filters button. */
+@media (max-width: 359px) {
+  .views {
+    gap: var(--space-2);
+  }
+
+  .views__tab {
+    min-inline-size: 0;
+  }
+
+  .views__label {
+    gap: 3px;
+    font-size: var(--fs-sm);
+  }
+}
+
+@media (forced-colors: active) {
+  .views__input:checked + .views__label {
+    border-block-end-color: Highlight;
+  }
+}

@@ -52,8 +52,8 @@ def test_build_variants_copies_each_result_and_reports_failures(tmp_path):
 
     results = build_variants(base_dir=tmp_path, tailor_fn=fake_tailor)
     assert results["public-sector"] == "rejected"
-    assert "Playwright" in (tmp_path / "variants" / "automation.html").read_text()
-    assert (tmp_path / "variants" / "manual-api.md").exists()
+    assert "Playwright" in (tmp_path / "variants" / "automation" / "x.html").read_text()
+    assert (tmp_path / "variants" / "manual-api" / "x.md").exists()
 
 
 def test_weekly_stats_measure_speed_and_waiting_offers():
@@ -94,17 +94,32 @@ def test_weekly_asks_about_replies_and_counts_skip_reasons():
         {"external_id": "a", "title": "QA", "company": "Fresh", "application_status": "APPLIED", "applied_at": _iso(50)},
         {"external_id": "b", "title": "QA", "company": "Old", "application_status": "APPLIED", "applied_at": _iso(24 * 40)},
         {"external_id": "c", "title": "QA", "company": "Called", "application_status": "INTERVIEW", "applied_at": _iso(90)},
-        {"external_id": "d", "title": "QA", "company": "Undone", "application_status": "REVIEW"},
+        # "Applied" taken back: the date of it stays.
+        {"external_id": "d", "title": "QA", "company": "Undone", "application_status": "REVIEW", "applied_at": _iso(5)},
     ]
     skips = [{"external_id": "gone", "reason": "rate", "decided_at": _iso(5)},
              {"external_id": "d", "reason": "fit", "decided_at": _iso(5)},
              {"external_id": "older", "reason": "rate", "decided_at": _iso(24 * 20)}]
     stats = notify.weekly_stats(rows, now=NOW, skips=skips)
-    assert (stats["replied"], stats["applied_total"]) == (1, 3)
+    assert (stats["replied"], stats["applied_total"], stats["applied"]) == (1, 3, 2)
     assert stats["skip_reasons"] == [("stawka", 1)]
     text = notify.build_weekly(stats, [], "https://app.test/")[1]
     assert "Fresh" in text and "Old" not in text and "mark=interview" in text and "mark=rejected" in text
     assert "Pominięte, bo: stawka 1" in text
+
+
+def test_weekly_compares_replies_with_and_without_a_tailored_cv():
+    applied = {"applied_at": _iso(200), "application_status": "APPLIED"}
+    rows = [{**applied, "cv_state": "ready", "application_status": "INTERVIEW"}, {**applied, "tailored_cv_path": "/cv/x.pdf"}, applied]
+    text = notify.build_weekly(notify.weekly_stats(rows, now=NOW), [])[1]
+    assert "Odpowiedzi z dopasowanym CV: 1 z 2, bez niego: 0 z 1" in text
+    assert "dopasowanym" not in notify.build_weekly(notify.weekly_stats([applied], now=NOW), [])[1]
+
+
+def test_summary_links_ask_for_a_cv(monkeypatch):
+    monkeypatch.setenv("APP_URL", "https://app.test/")
+    _, text, html = notify.build_summary([{"title": "QA", "company": "Acme", "url": "https://b/1", "external_id": "https://b/1"}], None)
+    assert "mark=cv" in text and "mark=cv" in html
 
 
 def test_offer_skips_table_exists(tmp_path):

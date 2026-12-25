@@ -1,4 +1,4 @@
-import { Inbox, RotateCw, SearchX } from 'lucide-react'
+import { FileText, Inbox, RotateCw, SearchX, Send } from 'lucide-react'
 import { Button, Callout, EmptyState } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { nextFetch } from '../../lib/batch'
@@ -13,18 +13,20 @@ interface EmptyProps {
   onChange: FilterChange
 }
 
-// Nothing to list (§4.10), with one way out each: an empty New view points at the next fetch
-// and the last 3 days; otherwise clear the filters, or widen the window when only it is left.
+// Nothing to list (§4.10), with one way out each. A view with nothing in it says what fills it;
+// otherwise the filters are cleared, or the potentially remote offers shown, which only the work
+// mode was hiding.
 export function EmptyList({ filters, batchSize, onChange }: EmptyProps) {
   const { t } = useI18n()
-  if (filters.window === 'new' && batchSize === 0) {
+  const { view } = filters
+  if (view === 'new' && batchSize === 0) {
     const next = nextFetch()
     return (
       <EmptyState
         icon={Inbox}
         title={t.offers.emptyNew}
         actions={
-          <Button variant="secondary" onClick={() => onChange({ window: '3d' })}>
+          <Button variant="secondary" onClick={() => onChange({ ...clearFilters(filters), view: 'all', window: '3d' })}>
             {t.offers.showRecent}
           </Button>
         }
@@ -34,12 +36,27 @@ export function EmptyList({ filters, batchSize, onChange }: EmptyProps) {
     )
   }
   const filtered = activeFilters(filters).length > 0
+  if (!filtered && (view === 'cv' || view === 'sent')) {
+    return (
+      <EmptyState
+        icon={view === 'cv' ? FileText : Send}
+        title={view === 'cv' ? t.offers.emptyCv : t.offers.emptySent}
+        actions={
+          <Button variant="secondary" onClick={() => onChange({ view: 'new' })}>
+            {t.offers.showNew}
+          </Button>
+        }
+      >
+        {view === 'cv' ? t.offers.emptyCvHint : t.offers.emptySentHint}
+      </EmptyState>
+    )
+  }
   return (
     <EmptyState
       icon={SearchX}
       title={t.offers.empty}
       actions={
-        <Button variant="secondary" onClick={() => onChange(filtered ? clearFilters(filters) : { window: 'any' })}>
+        <Button variant="secondary" onClick={() => onChange(filtered ? clearFilters(filters) : { work: 'all' })}>
           {filtered ? t.offers.clearFilters : t.offers.showAll}
         </Button>
       }

@@ -1,9 +1,9 @@
 import { ArrowRight, Bell, ExternalLink, LogOut, Play, RefreshCw, Save, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button, IconButton, RadioChips, SegmentedControl, Select, TextField } from '../../components/ui'
+import { Button, IconButton, RadioChips, Select, TextField } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { Example, Section, Specimen } from '../KitParts'
-import { MIN_SCORE, PUBLISHED, sortItems, sourceItems, statusItems } from '../kitData'
+import { MIN_SCORE, sortItems, sourceItems, statusItems } from '../kitData'
 
 export function ControlSections() {
   const { t } = useI18n()
@@ -11,7 +11,6 @@ export function ControlSections() {
   const [query, setQuery] = useState('Playwright')
   const [status, setStatus] = useState('ALL')
   const [sort, setSort] = useState('score')
-  const [published, setPublished] = useState('new')
   const [minScore, setMinScore] = useState(0)
 
   // The "click to load" button settles by itself, like a save that succeeds.
@@ -152,12 +151,9 @@ export function ControlSections() {
 
       <Section
         id="choices"
-        title="Segmented control and chips"
-        lede="Native radios under the hood, so arrow keys and forms just work. The selected chip adds a tick; the selected segment is raised with an edge."
+        title="Chips"
+        lede="Native radios under the hood, so arrow keys and forms just work. The selected chip adds a tick, so its tint is never the only cue."
       >
-        <Specimen label="Segmented · Published">
-          <SegmentedControl legend={t.filters.published} options={PUBLISHED} value={published} onChange={setPublished} />
-        </Specimen>
         <Specimen label="Radio chips · Min score">
           <RadioChips legend={t.filters.minScore} options={MIN_SCORE} value={minScore} onChange={setMinScore} />
         </Specimen>

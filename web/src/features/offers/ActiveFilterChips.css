@@ -1,10 +1,10 @@
-/* Active filter chips (§4.5): brand-tinted like a selected chip, each with an ×. */
+/* Active filter chips (§4.5): tinted like a selected chip, each with an ×. */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding-block: var(--space-2) var(--space-1);
+  padding: var(--space-1) var(--gutter) var(--space-3);
 }
 
 .filter-chips__list {

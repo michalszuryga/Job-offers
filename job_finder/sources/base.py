@@ -13,6 +13,11 @@ class JobSource(ABC):
     # "full": only in the 11:00 / 18:00 runs (heavy scrapers, Cloudflare-protected boards).
     tier = "full"
 
+    def ready(self):
+        """False until what the source needs, such as an API key, is set up. It is then left out of the
+        fetch, instead of being reported as broken in every e-mail."""
+        return True
+
     @abstractmethod
     def fetch(self, known_urls: set | None = None) -> list[Job]:
         """known_urls: canonical URLs already stored, so a source can skip

@@ -15,8 +15,8 @@ interface Props {
 
 const MAIN_ID = 'offers'
 
-// The signed-in frame (§4.4), also the demo's (§4.11): skip link, app bar, the demo and
-// offline strips, then the page. No bottom nav. Toasts (§4.9) sit outside the page, so they
+// The signed-in frame (§4.4), also the demo's (§4.11): skip link, the demo and offline strips,
+// the app bar, then the page. No bottom nav. Toasts (§4.9) sit outside the page, so they
 // stay usable while a view covers it.
 export function AppShell({ account, children }: Props) {
   const { t } = useI18n()
@@ -45,11 +45,11 @@ export function AppShell({ account, children }: Props) {
           >
             {t.shell.skipToOffers}
           </a>
-          <AppBar account={account} />
           {!account && <DemoBanner />}
           <OfflineBanner />
+          <AppBar account={account} />
           <main id={MAIN_ID} className="app-main" tabIndex={-1}>
-            {/* One h1 per view (§5); P6's BatchHeader may take it over. */}
+            {/* One h1 per view (§5). */}
             <h1 className="visually-hidden">{t.shell.heading}</h1>
             {children}
           </main>

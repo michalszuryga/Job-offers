@@ -17,6 +17,9 @@ export function plPlural(n: number, one: string, few: string, many: string): str
   return category === 'one' ? one : category === 'few' ? few : many
 }
 
+// Ends a text from elsewhere (an error's reason) as a sentence, whether or not it already does.
+export const fullStop = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`)
+
 const numberFormats = new Map<number, Intl.NumberFormat>()
 
 // pl-PL grouping in both languages (plan §5), always grouped so "2 000" matches "20 000".
