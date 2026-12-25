@@ -161,8 +161,8 @@ container, so they match CI (macOS and Windows ones are gitignored). To refresh 
   with **update_baselines** ticked, download the `visual-baselines` artifact, and copy
   its `*-linux.png` files into `web/e2e/visual.spec.ts-snapshots/`.
 
-Once baselines are committed, the workflow's `visual` job compares them on every push
-(allowed to fail while it settles; diffs are uploaded as `visual-diffs`).
+The workflow's `visual` job compares them on every push (allowed to fail while it settles;
+diffs are uploaded as `visual-diffs`). After a change you meant, refresh them the same way.
 
 ### Judge offers and tailor the CV
 
