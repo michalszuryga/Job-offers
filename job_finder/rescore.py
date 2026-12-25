@@ -37,6 +37,9 @@ def row_to_job(row):
     if inferred_remote is None:
         inferred_remote = infer_remote(" ".join((row.get("title") or "", row.get("description") or "",
                                                  row.get("location") or "")))
+        # A "remote" somewhere in the text doesn't bring back an offer the fetch hid: it knew the board's answer.
+        if inferred_remote and row.get("reject_reason") == "Remote-only preference":
+            inferred_remote = None
     if inferred_remote is not None:
         remote = inferred_remote
     # Job.__post_init__ runs salary.normalize_salary, so a stored row with an
@@ -60,10 +63,11 @@ def hide_duplicates(jobs, rows):
     """One visible offer per title + company. A fetch stores rejected offers without
     deduplicating them (only their URL matters there), so a rule change that un-rejects
     them — e.g. the potentially remote ones — brought back one copy per city. Keeps the
-    copy you acted on, then a direct board's, then the best score, then the oldest; only
-    untouched copies are hidden (rejected as "Duplicate")."""
+    copy you acted on, then one with a CV, then a direct board's, then the best score, then the
+    oldest; only untouched copies are hidden (rejected as "Duplicate")."""
     by_id = {job.external_id: row for job, row in zip(jobs, rows)}
     status = lambda job: by_id.get(job.external_id, {}).get("application_status") or "TO_REVIEW"
+    has_cv = lambda job: bool(by_id.get(job.external_id, {}).get("cv_state"))
     groups = defaultdict(list)
     for job in jobs:
         if not job.rejected:
@@ -71,10 +75,10 @@ def hide_duplicates(jobs, rows):
     for group in groups.values():
         if len(group) < 2:
             continue
-        group.sort(key=lambda job: (status(job) == "TO_REVIEW", status(job) == "REVIEW", job.source in AGGREGATORS,
+        group.sort(key=lambda job: (status(job) in UNTOUCHED, not has_cv(job), status(job) == "TO_REVIEW", job.source in AGGREGATORS,
                                     -(job.score or 0), by_id.get(job.external_id, {}).get("first_seen_at") or ""))
         for job in group[1:]:
-            if status(job) in UNTOUCHED:
+            if status(job) in UNTOUCHED and not has_cv(job):
                 job.rejected, job.reject_reason, job.score = True, "Duplicate", 0
                 job.score_breakdown = {"hard_reject": "Duplicate"}
     return jobs

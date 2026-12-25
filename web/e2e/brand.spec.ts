@@ -113,7 +113,7 @@ test('the favicons are the JOffers mark and no Vite asset is linked', async ({ p
       continue
     }
     const svg = await favicon.text()
-    expect(svg).toContain('#1E5A45')
+    expect(svg).toContain('#FFD400')
     // npm run brand copies it from the source of truth.
     expect(svg).toBe(readFileSync(join(WEB, 'brand/mark.svg'), 'utf8'))
   }
@@ -152,8 +152,8 @@ test('link previews use absolute https URLs and the image ships with the build',
   expect(png(await og.body()).size).toBe('1200x630')
 })
 
-test('theme colours match the app bar surface, also when a theme is forced', async ({ page, request }) => {
-  const surface = token('surface')
+test('theme colours match the app bar, also when a theme is forced', async ({ page, request }) => {
+  const bar = token('bar')
   const canvas = token('canvas')
   const themeColors = () => page.locator('meta[name="theme-color"]').evaluateAll((elements) =>
     elements.map((element) => [element.getAttribute('media'), element.getAttribute('content')]))
@@ -161,13 +161,13 @@ test('theme colours match the app bar surface, also when a theme is forced', asy
   const DARK = '(prefers-color-scheme: dark)'
 
   await page.goto('./')
-  expect(await themeColors()).toEqual([[LIGHT, surface.light], [DARK, surface.dark]])
+  expect(await themeColors()).toEqual([[LIGHT, bar.light], [DARK, bar.dark]])
   const manifest = await (await request.get(new URL('manifest.webmanifest', page.url()).href)).json()
-  expect(manifest).toMatchObject({ theme_color: surface.light, background_color: canvas.light })
+  expect(manifest).toMatchObject({ theme_color: bar.light, background_color: canvas.light })
 
   for (const theme of ['dark', 'light'] as const) {
     await page.evaluate((value) => localStorage.setItem('joffers-theme', value), theme)
     await page.reload()
-    expect(await themeColors()).toEqual([[LIGHT, surface[theme]], [DARK, surface[theme]]])
+    expect(await themeColors()).toEqual([[LIGHT, bar[theme]], [DARK, bar[theme]]])
   }
 })

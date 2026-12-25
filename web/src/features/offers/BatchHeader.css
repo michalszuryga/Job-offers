@@ -1,94 +1,75 @@
-/* BatchHeader (§4.5): 64 px on phones, inside the density budget of criterion 2
-   (app bar 56 + this 64 + toolbar 52 + count 24 ≤ 200 to the first card). */
+/* BatchHeader: one quiet line over the list. */
 .batch {
-  display: grid;
-}
-
-/* Line 1 is always there, even with nothing new: the source chip and Refresh live here. */
-.batch__line {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--target);
+  min-block-size: 44px;
+  padding-inline: var(--gutter) calc(var(--gutter) - var(--space-2));
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .batch__summary {
   flex: 1;
   min-width: 0;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  font-weight: var(--fw-medium);
-  font-variant-numeric: tabular-nums;
 }
 
-/* The dateline leads in ink; the summary follows in muted text, on its own line below
-   1024 px and after a middle dot beside it on desktop. */
-.batch__date {
-  display: block;
+/* "+3 potentially remote": switches the work mode to show them too. */
+.batch__maybe {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--fg);
-  font-weight: var(--fw-semibold);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-.batch__sep {
-  display: none;
-}
-
-@media (min-width: 1024px) {
-  .batch__date {
-    display: inline;
+/* A full target on touch, the text no bigger: all of the line's height, on one row of text or on
+   two, and none of the first offer right below it. */
+@media (pointer: coarse) {
+  .batch {
+    overflow: clip;
   }
 
-  .batch__sep {
-    display: inline;
+  /* As tall as the line, so their outline has to stay inside it. */
+  .batch__chip:focus-visible,
+  .batch__refresh:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .batch__maybe {
+    position: relative;
+  }
+
+  .batch__maybe::after {
+    content: '';
+    position: absolute;
+    inset: -22px 0 -13px;
   }
 }
 
-/* A pill that opens SourcesSheet: drawn 28 px tall by ::before, while the button itself is
-   the full target. The focus ring follows the pill. */
+/* Opens SourcesSheet: text with an icon, the button itself the full target. */
 .batch__chip {
-  --chip-fg: var(--fg);
-  --chip-bg: var(--surface-2);
-  position: relative;
-  isolation: isolate;
   flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  min-height: var(--target);
-  padding: 0 var(--space-3) 0 var(--space-2);
+  padding: 0 var(--space-1);
   border: 0;
-  background: transparent;
-  color: var(--chip-fg);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  font-weight: var(--fw-semibold);
-}
-
-.batch__chip::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: calc(50% - 14px) 0;
-  /* Transparent until forced colours paint it, so the pill keeps an edge there. */
-  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--chip-bg);
-}
-
-.batch__chip:focus-visible {
-  outline: none;
-}
-
-.batch__chip:focus-visible::before {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
 }
 
 .batch__chip--failed {
-  --chip-fg: var(--warning);
-  --chip-bg: var(--warning-tint);
+  color: var(--warning);
 }
 
 .batch__chip-icon {
@@ -109,13 +90,9 @@
   }
 }
 
-.batch__chip:active {
-  transform: scale(var(--press));
-}
-
 .batch__refresh {
   flex: none;
-  margin-inline-end: calc(-1 * var(--space-2));
+  color: var(--fg-muted);
 }
 
 .batch__refresh--busy svg {
@@ -125,55 +102,5 @@
 @keyframes batch-spin {
   to {
     transform: rotate(1turn);
-  }
-}
-
-/* Line 2: how far through the New set you are. Hidden only when the set is empty. */
-.batch__progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 20px;
-}
-
-.batch__bar {
-  flex: none;
-  inline-size: 120px;
-  block-size: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  /* A see-through ink, so the track shows on the canvas in both themes. */
-  background: color-mix(in srgb, var(--fg-muted) 22%, transparent);
-}
-
-.batch__fill {
-  display: block;
-  block-size: 100%;
-  border-radius: inherit;
-  background: var(--brand);
-  transition: inline-size var(--dur-base) var(--ease-out);
-}
-
-.batch__reviewed {
-  flex: none;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  font-weight: var(--fw-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (forced-colors: active) {
-  .batch__chip::before {
-    border-color: CanvasText;
-  }
-
-  .batch__bar {
-    border: 1px solid CanvasText;
-  }
-
-  .batch__fill {
-    forced-color-adjust: none;
-    background: Highlight;
   }
 }

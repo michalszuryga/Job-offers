@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { bestOffer, inProgress, isReviewed, newOffers, nextFetch, reviewedCount } from './batch'
+import { isReviewed, newOffers, nextFetch, sentCount } from './batch'
 import type { Offer, Status } from './types'
 
 function offer(id: string, score: number | null, status: Status | null = 'TO_REVIEW'): Offer {
@@ -23,21 +23,19 @@ describe('the New batch', () => {
     expect(isReviewed(offers[1], new Set())).toBe(true)
     expect(isReviewed(offers[4], new Set())).toBe(false)
     expect(isReviewed(offers[0], new Set(['a']))).toBe(true)
-    expect(reviewedCount(offers, new Set(['a']))).toBe(3)
   })
+})
 
-  test('the best match is the top score; unscored never wins', () => {
-    expect(bestOffer(offers)?.external_id).toBe('e')
-    expect(bestOffer([offer('x', null), offer('y', 10)])?.external_id).toBe('y')
-    expect(bestOffer([offer('x', null)])).toBeNull()
-    expect(bestOffer([])).toBeNull()
+test('applications: sent, answered, and quiet for over a week', () => {
+  const NOW = Date.parse('2026-12-24T12:00:00Z')
+  const sent = (id: string, status: Status, days: number) => ({
+    ...offer(id, 1, status), applied_at: new Date(NOW - days * 86_400_000).toISOString(),
   })
-
-  test('in progress counts Preparing and Active', () => {
-    const pipeline = [offer('1', 1, 'INTERESTED'), offer('2', 1, 'READY_TO_APPLY'), offer('3', 1, 'INTERVIEW'),
-      offer('4', 1, 'REJECTED'), offer('5', 1, 'REVIEW')]
-    expect(inProgress(pipeline)).toEqual({ preparing: 2, active: 1 })
-  })
+  expect(sentCount([
+    sent('fresh', 'APPLIED', 2), sent('quiet', 'APPLIED', 12), sent('talk', 'INTERVIEW', 20), sent('no', 'REJECTED', 20),
+    // Marked Applied by mistake and undone: applied_at stays, the status doesn't.
+    sent('undone', 'REVIEW', 20), offer('undated', 1, 'APPLIED'),
+  ], NOW)).toEqual({ sent: 5, answered: 2, quiet: 1 })
 })
 
 describe('nextFetch (11:00 and 18:00 Europe/Warsaw)', () => {

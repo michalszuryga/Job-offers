@@ -12,6 +12,7 @@ from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 from .blockers import find_blockers
 from .rescore import AGGREGATORS
+from .storage import SENT_STATUSES
 
 # The summary step runs straight after the fetch. A last fetch older than this
 # means today's failed before recording anything, so its new ids and failed
@@ -52,6 +53,51 @@ def _salary(row):
     amounts = "–".join(f"{v:,.0f}".replace(",", " ") for v in values)
     period = {"hour": "/h", "day": "/dzień", "month": "/mies.", "year": "/rok"}.get((row.get("salary_period") or "").lower(), "")
     return f"{amounts} {row.get('salary_currency') or ''}{period}".strip()
+
+
+# The e-mails' look: the app's colours (web/src/styles/tokens.css) and links big enough for a thumb, since they are
+# read on a phone. Inline, because mail programs drop style sheets.
+INK, MUTED, LINE, BORDER, DANGER, WARNING = "#14171A", "#596168", "#DDE1E4", "#737C84", "#BE2318", "#855000"
+
+
+def page(html):
+    return f'<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.45;color:{INK}">{html}</div>'
+
+
+def heading(text):
+    return f'<h3 style="font-size:17px;margin:24px 0 6px">{escape(text)}</h3>'
+
+
+def items(rows):
+    """One block per row, with a line between them."""
+    return ('<ul style="list-style:none;padding:0;margin:0">'
+            + "".join(f'<li style="margin:0;padding:14px 0;border-top:1px solid {LINE}">{row}</li>' for row in rows) + "</ul>")
+
+
+def link(label, url, style=f"color:{INK}"):
+    return f'<a href="{escape(url, quote=True)}" style="{style}">{escape(label)}</a>'
+
+
+def title_link(label, url):
+    return link(label, url, f"font-size:17px;font-weight:600;color:{INK}")
+
+
+def button(label, url, filled=False):
+    return link(label, url, "display:inline-block;margin:8px 8px 0 0;padding:8px 14px;border-radius:6px;text-decoration:none;"
+                + (f"border:1px solid {INK};background:{INK};color:#FFFFFF" if filled else f"border:1px solid {BORDER};color:{INK}"))
+
+
+def note(text):
+    """A smaller line; its sign says how bad the news is."""
+    color = {"⛔": DANGER, "⚠": WARNING}.get(text[:1], MUTED)
+    return f'<br><span style="color:{color};font-size:14px">{escape(text)}</span>'
+
+
+def skip_links(app_url, offer_id):
+    """The one-tap reasons for not applying; the tall lines keep them apart under a thumb."""
+    return (f'<div style="margin-top:6px;font-size:14px;line-height:2.4;color:{MUTED}">Nie, bo: ' + " · ".join(
+        link(label, app_link(app_url, offer=offer_id, mark="skip", reason=key), f"color:{MUTED}")
+        for key, label in SKIP_REASONS.items()) + "</div>")
 
 
 def _failed_sources(last_run):
@@ -114,8 +160,8 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
     """Returns (subject, plain_text, html). `hours` set means the rows come from
     the time-window fallback, which the subject then says. Offers that are only
     potentially remote (remote_hint, see web_utils.remote_hint) get a section of
-    their own below the rest, each with the phrase that put it there. `alarms` are the
-    sources to check (source_alarms), listed at the end."""
+    their own below the rest, each with the phrase that put it there. `alarms` are what
+    to check (source_alarms, laptop_alarm), listed at the end."""
     blockers = {_offer_id(row): find_blockers(row) for row in new_rows}
     # Stable sort: plainly remote first, offers with a warning last in their section, then
     # EU-institution offers first, the store's order kept.
@@ -166,18 +212,16 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         # Opens the offer in the app and marks it Applied (web ?mark=applied), one tap.
         return app_link(app_url, offer=_offer_id(row), mark="applied") if app_url else ""
 
-    def skip_links(row):
-        if not app_url or len(shown) > MAX_WITH_REASONS:
-            return []
-        return [(label, app_link(app_url, offer=_offer_id(row), mark="skip", reason=key))
-                for key, label in SKIP_REASONS.items()]
+    def cv_link(row):
+        # Asks for a CV tailored to this offer (web ?mark=cv); the always-on computer makes it.
+        return app_link(app_url, offer=_offer_id(row), mark="cv") if app_url else ""
 
     lines = []
-    for heading, rows in sections:
+    for section, rows in sections:
         if not rows:
             continue
-        if heading:
-            lines.extend(["", f"— {heading} (hybryda, ale ogłoszenie wspomina o pracy zdalnej) —"])
+        if section:
+            lines.extend(["", f"— {section} (hybryda, ale ogłoszenie wspomina o pracy zdalnej) —"])
         for number, row in rows:
             salary = _salary(row)
             lines.append(f"{number}. {row.get('score') or 0:.0f} pkt · {_title(row)} — {row.get('company') or '?'}"
@@ -191,6 +235,7 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
                 lines.append(f"   {cv_line(row)}")
             if app_url:
                 lines.append(f"   Aplikowałem: {applied_link(row)}")
+                lines.append(f"   Zrób CV pod tę ofertę: {cv_link(row)}")
     more_line = f"… i jeszcze {more} {_plural(more, 'oferta', 'oferty', 'ofert')}"
     if more > 0:
         lines.append(more_line)
@@ -200,66 +245,61 @@ def build_summary(new_rows, last_run, hours=None, alarms=()):
         lines.append("")
         lines.extend(f"⚠️ {f}" for f in failed)
     if alarms:
-        lines.extend(["", "Źródła do sprawdzenia:"] + [f"🔕 {a}" for a in alarms])
+        lines.extend(["", "Do sprawdzenia:"] + [f"🔕 {a}" for a in alarms])
     text = "\n".join(lines)
 
     def item(number, row):
-        extra = ""
+        salary = _salary(row)
+        html = (f'<span style="color:{MUTED}">{number}.</span> <strong>{row.get("score") or 0:.0f} pkt</strong>'
+                + (f" · {escape(salary)}" if salary else "")
+                + f'<br>{title_link(_title(row), row.get("url") or "")}<br>{escape(row.get("company") or "?")}')
+        if cv_line(row):
+            html += f' <span style="color:{MUTED}">· {escape(cv_line(row))}</span>'
         if row.get("remote_hint"):
-            extra += f'<br><span style="color:#586074;font-style:italic">„{escape(row["remote_hint"])}”</span>'
-        for warning in warnings(row):
-            extra += f'<br><span style="color:#A33A2C;font-size:13px">⛔ {escape(warning)}</span>'
+            html += note(f"„{row['remote_hint']}”")
+        html += "".join(note(f"⛔ {warning}") for warning in warnings(row))
         if middleman(row):
-            extra += f'<br><span style="color:#9A5B00;font-size:13px">⚠️ {escape(middleman(row))}</span>'
-        if cv_line(row) or app_url:
-            extra += '<br><span style="font-size:13px">'
-            if cv_line(row):
-                extra += f'<span style="color:#586074">{escape(cv_line(row))}</span>'
-            if app_url:
-                extra += (" · " if cv_line(row) else "") + (
-                    f'<a href="{escape(applied_link(row), quote=True)}" style="color:#2F5D50">✓ Aplikowałem</a>')
-            extra += "</span>"
-        if skip_links(row):
-            extra += '<br><span style="font-size:13px;color:#586074">✗ Nie, bo: ' + " · ".join(
-                f'<a href="{escape(url, quote=True)}" style="color:#9A5B00">{label}</a>'
-                for label, url in skip_links(row)) + "</span>"
-        return (f'<li style="margin:0 0 10px"><span style="color:#665C50">{number}.</span> '
-                f'<strong>{row.get("score") or 0:.0f} pkt</strong> · '
-                f'<a href="{escape(row.get("url") or "", quote=True)}">{escape(_title(row))}</a>'
-                f' — {escape(row.get("company") or "?")}'
-                + (f' <span style="color:#586074">· {escape(_salary(row))}</span>' if _salary(row) else "")
-                + extra + "</li>")
+            html += note(f"⚠️ {middleman(row)}")
+        if app_url and len(shown) <= MAX_WITH_REASONS:
+            html += (f'<br>{button("Zrób CV pod tę ofertę", cv_link(row))}{button("✓ Aplikowałem", applied_link(row))}'
+                     + skip_links(app_url, _offer_id(row)))
+        elif app_url:
+            html += f'<br>{link("Zrób CV pod tę ofertę", cv_link(row))} · {link("✓ Aplikowałem", applied_link(row))}'
+        return html
 
-    html = '<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.45;color:#0E1120">'
-    for heading, rows in sections:
+    html = ""
+    for section, rows in sections:
         if not rows:
             continue
-        if heading:
-            html += (f'<h3 style="font-size:15px;margin:16px 0 4px">{heading}</h3>'
-                     '<p style="margin:0 0 8px;color:#586074;font-size:13px">'
+        if section:
+            html += (heading(section) + f'<p style="margin:0 0 12px;color:{MUTED};font-size:14px">'
                      'Hybryda lub biuro, ale ogłoszenie wspomina o pracy w pełni zdalnej — warto dopytać.</p>')
-        # Unordered list with the numbers written in each item (see above).
-        html += f'<ul style="list-style:none;padding-left:0;margin:0 0 12px">{"".join(item(n, r) for n, r in rows)}</ul>'
+        html += items(item(n, r) for n, r in rows)
     if not shown:
         html += "<p>Ostatni fetch nie dodał nowych ofert.</p>"
     if more > 0:
         html += f"<p>{more_line}</p>"
     if failed:
-        html += "<p style=\"color:#9A5B00\">" + "<br>".join(f"⚠️ {escape(f)}" for f in failed) + "</p>"
+        html += f'<p style="color:{WARNING}">' + "<br>".join(f"⚠️ {escape(f)}" for f in failed) + "</p>"
     if alarms:
-        html += ('<p style="color:#9A5B00"><strong>Źródła do sprawdzenia</strong><br>'
+        html += (f'<p style="color:{WARNING}"><strong>Do sprawdzenia</strong><br>'
                  + "<br>".join(f"🔕 {escape(a)}" for a in alarms) + "</p>")
     if app_url:
         # The app opens on the New view: the same offers this e-mail lists (web ?view=new).
         links = [("Otwórz JOffers", app_link(app_url, view="new"))]
         if new_rows:
             links.append(("Otwórz najlepszą ofertę", app_link(app_url, offer=_offer_id(best))))
-        html += "<p>" + " · ".join(
-            f'<a href="{escape(url, quote=True)}">{label}</a>' for label, url in links
-        ) + "</p>"
+        html += "<p>" + "".join(button(label, url, filled=not n) for n, (label, url) in enumerate(links)) + "</p>"
         text += "\n\n" + "\n".join(f"{label}: {url}" for label, url in links)
-    html += "</div>"
-    return subject, text, html
+    return subject, text, page(html)
+
+
+def attachment_names(paths):
+    """Every CV has the same file name; several in one e-mail also carry their offer's folder name."""
+    names = [path.name for path in paths]
+    if len(set(names)) == len(names):
+        return names
+    return [f"{path.stem} - {path.parent.name}{path.suffix}" for path in paths]
 
 
 def send_email(subject, text, html, attachments=()):
@@ -273,8 +313,8 @@ def send_email(subject, text, html, attachments=()):
     message["To"] = os.environ.get("SUMMARY_TO") or user
     message.set_content(text)
     message.add_alternative(html, subtype="html")
-    for path in attachments:
-        message.add_attachment(path.read_bytes(), maintype="application", subtype="pdf", filename=path.name)
+    for path, name in zip(attachments, attachment_names(attachments)):
+        message.add_attachment(path.read_bytes(), maintype="application", subtype="pdf", filename=name)
     host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
     with smtplib.SMTP_SSL(host, int(os.environ.get("SMTP_PORT", "465")), timeout=30) as smtp:
         smtp.login(user, password)
@@ -288,7 +328,7 @@ def build_ats_candidates(candidates, app_url=""):
     from .discover import BOARD_URLS
     count = len(candidates)
     subject = f"JOffers: {count} {_plural(count, 'nowa firma', 'nowe firmy', 'nowych firm')} do akceptacji"
-    lines, items = [], []
+    lines, blocks = [], []
     for number, c in enumerate(candidates, 1):
         board = BOARD_URLS.get(c["ats"], "").format(slug=c["slug"])
         what = (f"{c['name']} — {c['ats'].title()} · {c.get('jobs') or 0} ofert, w tym QA: {c.get('qa_jobs') or 0}"
@@ -297,18 +337,13 @@ def build_ats_candidates(candidates, app_url=""):
             if app_url else {}
         lines.append(f"{number}. {what}\n   {board}"
                      + (f"\n   Dodaj: {decide['approve']}\n   Pomiń: {decide['skip']}" if decide else ""))
-        items.append(
-            f'<li style="margin:0 0 12px"><span style="color:#665C50">{number}.</span> '
-            f'<a href="{escape(board, quote=True)}">{escape(c["name"])}</a> — {escape(what.split(" — ", 1)[1])}'
-            + (f'<br><a href="{escape(decide["approve"], quote=True)}" style="color:#2F5D50">✓ Dodaj</a> · '
-               f'<a href="{escape(decide["skip"], quote=True)}" style="color:#9A5B00">✗ Pomiń</a>' if decide else "")
-            + "</li>")
+        blocks.append(
+            f'<span style="color:{MUTED}">{number}.</span> {title_link(c["name"], board)}' + note(what.split(" — ", 1)[1])
+            + (f'<br>{button("✓ Dodaj", decide["approve"])}{button("✗ Pomiń", decide["skip"])}' if decide else ""))
     intro = ("Firmy, które ostatnio szukały testerów i mają publiczną tablicę ogłoszeń. "
              "Po dodaniu ich oferty QA będą pobierane co 30 minut prosto z ATS-u.")
     text = intro + "\n\n" + "\n".join(lines)
-    html = ('<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.45;color:#0E1120">'
-            f'<p>{intro}</p><ul style="list-style:none;padding-left:0">{"".join(items)}</ul></div>')
-    return subject, text, html
+    return subject, text, page(f"<p>{intro}</p>{items(blocks)}")
 
 
 def _parse_time(value):
@@ -342,6 +377,16 @@ def _skip_counts(skips, rows, since):
     return sorted(counts.items(), key=lambda x: -x[1])
 
 
+def _had_cv(row):
+    return row.get("cv_state") == "ready" or bool(row.get("tailored_cv_path"))
+
+
+def _replies(rows):
+    """(replied, applied) among the offers applied to: an interview or a refusal both count as a reply."""
+    applied = [r for r in rows if r.get("application_status") in SENT_STATUSES]
+    return sum(r.get("application_status") in ("INTERVIEW", "REJECTED") for r in applied), len(applied)
+
+
 def weekly_stats(rows, now=None, days=7, good_score=60, skips=()):
     """The week in numbers, from stored rows: how fast offers reach JOffers after they
     are published (boards that give only a date are left out: their time is midnight),
@@ -356,12 +401,14 @@ def weekly_stats(rows, now=None, days=7, good_score=60, skips=()):
         # Published this week too: a new source's first fetch brings months-old offers.
         if published and seen and published > since and (published.hour, published.minute, published.second) != (0, 0, 0):
             lags.setdefault(row.get("source") or "?", []).append(max(0.0, (seen - published).total_seconds() / 3600))
-    applied = [r for r in rows if (_parse_time(r.get("applied_at")) or since) > since]
+    applied = [r for r in rows if r.get("application_status") in SENT_STATUSES
+               and (_parse_time(r.get("applied_at")) or since) > since]
     to_apply = [((_parse_time(r["applied_at"]) - _parse_time(r["first_seen_at"])).total_seconds() / 3600)
                 for r in applied if _parse_time(r.get("first_seen_at"))]
     untouched = [r for r in visible if (r.get("score") or 0) >= good_score
                  and (r.get("application_status") or "TO_REVIEW") in ("TO_REVIEW", "REVIEW")]
     all_lags = [h for values in lags.values() for h in values]
+    replied, applied_total = _replies(rows)
     return {
         "new": len(new), "visible": len(visible),
         "maybe": sum(1 for r in visible if r.get("remote_hint")),
@@ -369,8 +416,9 @@ def weekly_stats(rows, now=None, days=7, good_score=60, skips=()):
         "lag_hours": _median(all_lags),
         "lag_by_source": sorted(((source, _median(v), len(v)) for source, v in lags.items()), key=lambda x: x[1]),
         "applied": len(applied), "apply_hours": _median(to_apply),
-        "replied": sum(1 for r in rows if r.get("applied_at") and r.get("application_status") in ("INTERVIEW", "REJECTED")),
-        "applied_total": sum(1 for r in rows if r.get("applied_at")),
+        "replied": replied, "applied_total": applied_total,
+        "replies_with_cv": _replies([r for r in rows if _had_cv(r)]),
+        "replies_without_cv": _replies([r for r in rows if not _had_cv(r)]),
         "awaiting": sorted((r for r in rows if r.get("application_status") == "APPLIED"
                             and (_parse_time(r.get("applied_at")) or now - timedelta(days=REPLY_DAYS + 1))
                             > now - timedelta(days=REPLY_DAYS)), key=lambda r: r["applied_at"], reverse=True),
@@ -415,6 +463,17 @@ def source_alarms(runs, rows, now=None, broken_hours=48, quiet_days=4, history_d
     return alarms
 
 
+def laptop_alarm(store, now=None):
+    """[a line] when the computer that judges offers and makes the CVs has been silent for a day: it can't
+    say so itself. After a month it is off on purpose."""
+    seen = _parse_time(store.get_meta("last_prepare_at"))
+    idle = (now or datetime.now(timezone.utc)) - seen if seen else timedelta()
+    if not timedelta(days=1) <= idle < timedelta(days=30):
+        return []
+    return [f"Laptop: od {idle.days} {_plural(idle.days, 'dnia', 'dni', 'dni')} nie ocenia ofert i nie robi CV. "
+            "Zaloguj się do niego i w folderze JOffers uruchom: bash nowy-laptop.sh stan"]
+
+
 def _hours(value):
     if value is None:
         return "—"
@@ -436,6 +495,9 @@ def build_weekly(stats, candidates, app_url="", alarms=()):
         f"Odpowiedzi (rozmowa lub odmowa): {stats['replied']} z {stats['applied_total']} aplikacji",
         f"Dobre oferty (≥60 pkt) bez reakcji: {len(stats['untouched_good'])}",
     ]
+    if stats["replies_with_cv"][1]:
+        facts.append("Odpowiedzi z dopasowanym CV: {} z {}, bez niego: {} z {}".format(
+            *stats["replies_with_cv"], *stats["replies_without_cv"]))
     if stats["skip_reasons"]:
         facts.append("Pominięte, bo: " + ", ".join(f"{label} {n}" for label, n in stats["skip_reasons"]))
     by_source = [f"{source}: {_hours(h)} ({n})" for source, h, n in stats["lag_by_source"]]
@@ -447,15 +509,13 @@ def build_weekly(stats, candidates, app_url="", alarms=()):
         text += "\n\nCzas do JOffers wg źródła: " + "; ".join(by_source)
     if waiting:
         text += "\n\nCzekają na decyzję:\n" + "\n".join(waiting)
-    html = ('<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.45;color:#0E1120">'
-            + "<ul>" + "".join(f"<li>{escape(f)}</li>" for f in facts) + "</ul>")
+    html = "<ul>" + "".join(f"<li>{escape(f)}</li>" for f in facts) + "</ul>"
     if by_source:
-        html += f'<p style="color:#586074;font-size:13px">Czas do JOffers wg źródła: {escape("; ".join(by_source))}</p>'
+        html += f'<p style="color:{MUTED};font-size:14px">Czas do JOffers wg źródła: {escape("; ".join(by_source))}</p>'
     if waiting:
-        html += "<h3 style=\"font-size:15px\">Czekają na decyzję</h3><ul>" + "".join(
-            f'<li><a href="{escape(app_link(app_url, offer=_offer_id(r)) if app_url else r.get("url") or "", quote=True)}">'
-            f'{escape(r.get("title") or "")}</a> — {escape(r.get("company") or "")} · {r.get("score") or 0:.0f} pkt</li>'
-            for r in stats["untouched_good"][:10]) + "</ul>"
+        html += heading("Czekają na decyzję") + items(
+            title_link(r.get("title") or "", app_link(app_url, offer=_offer_id(r)) if app_url else r.get("url") or "")
+            + f'<br>{escape(r.get("company") or "")} · {r.get("score") or 0:.0f} pkt' for r in stats["untouched_good"][:10])
     if stats["awaiting"] and app_url:
         # Only a reply needs a click; an application left alone counts as silence.
         ask = f"Ktoś się odezwał? (aplikacje z {REPLY_DAYS} dni; cisza = nic nie klikaj)"
@@ -463,15 +523,13 @@ def build_weekly(stats, candidates, app_url="", alarms=()):
                     app_link(app_url, offer=_offer_id(r), mark="interview"),
                     app_link(app_url, offer=_offer_id(r), mark="rejected")) for r in stats["awaiting"]]
         text += f"\n\n{ask}\n" + "\n".join(f"{what}\n   Odezwali się: {yes}\n   Odmowa: {no}" for what, yes, no in replies)
-        html += f'<h3 style="font-size:15px">{escape(ask)}</h3><ul>' + "".join(
-            f'<li>{escape(what)}<br><a href="{escape(yes, quote=True)}" style="color:#2F5D50">✓ Odezwali się</a> · '
-            f'<a href="{escape(no, quote=True)}" style="color:#9A5B00">✗ Odmowa</a></li>' for what, yes, no in replies) + "</ul>"
+        html += heading(ask) + items(
+            f'{escape(what)}<br>{button("✓ Odezwali się", yes)}{button("✗ Odmowa", no)}' for what, yes, no in replies)
     if alarms:
-        text += "\n\nŹródła do sprawdzenia:\n" + "\n".join(f"🔕 {a}" for a in alarms)
-        html += ('<h3 style="font-size:15px">Źródła do sprawdzenia</h3><ul>'
-                 + "".join(f"<li>{escape(a)}</li>" for a in alarms) + "</ul>")
+        text += "\n\nDo sprawdzenia:\n" + "\n".join(f"🔕 {a}" for a in alarms)
+        html += heading("Do sprawdzenia") + "<ul>" + "".join(f"<li>{escape(a)}</li>" for a in alarms) + "</ul>"
     if candidates:
         _, ctext, chtml = build_ats_candidates(candidates, app_url)
         text += "\n\n— Firmy do akceptacji —\n" + ctext
-        html += '<h3 style="font-size:15px">Firmy do akceptacji</h3>' + chtml
-    return subject, text, html + "</div>"
+        html += heading("Firmy do akceptacji") + chtml
+    return subject, text, page(html)

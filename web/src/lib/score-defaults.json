@@ -14,8 +14,8 @@
   "salary_bonus": {
     "monthly_threshold_pln": 15000,
     "points": 15,
-    "hours_per_month": 160,
-    "workdays_per_month": 20
+    "hours_per_month": 168,
+    "workdays_per_month": 21
   },
   "penalties": {
     "automation_title": 30,

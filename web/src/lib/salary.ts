@@ -3,6 +3,8 @@ import type { Offer } from './types'
 // Port of job_finder/salary.py. The parity test pins this to score_job()'s own
 // estimate (breakdown.json), so "≈ PLN/month" and the salary bonus never disagree.
 export const APPROXIMATE_PLN_RATES: Readonly<Record<string, number>> = { EUR: 4.4, USD: 4.0, GBP: 5.2, CHF: 4.7 }
+const HOURS_PER_MONTH = 168
+const WORKDAYS_PER_MONTH = 21
 
 export type SalaryPeriod = 'hour' | 'day' | 'month' | 'year'
 
@@ -43,13 +45,25 @@ export function monthlySalaryPln(offer: SalaryFields, salaryCfg: SalaryConfig = 
   // Same operation order as salary.py, so the floats match to the last digit.
   let monthly: number
   switch (salaryPeriod(offer.salary_period)) {
-    case 'hour': monthly = low * (salaryCfg.hours_per_month ?? 160); break
-    case 'day': monthly = low * (salaryCfg.workdays_per_month ?? 20); break
+    case 'hour': monthly = low * (salaryCfg.hours_per_month ?? HOURS_PER_MONTH); break
+    case 'day': monthly = low * (salaryCfg.workdays_per_month ?? WORKDAYS_PER_MONTH); break
     case 'year': monthly = low / 12; break
     case 'month': monthly = low; break
     default: return null
   }
   return monthly * rate
+}
+
+// The listed range in PLN per hour, or null when it can't be converted.
+export function hourlyRangePln(offer: SalaryFields, salaryCfg: SalaryConfig = {}): number[] | null {
+  const hours = salaryCfg.hours_per_month ?? HOURS_PER_MONTH
+  const ends = [offer.salary_min, offer.salary_max].filter((value): value is number => value != null)
+  const hourly = ends.map((value) => monthlySalaryPln({ ...offer, salary_min: value }, salaryCfg))
+  return ends.length === 0 || hourly.includes(null) ? null : hourly.map((value) => Math.round(value! / hours))
+}
+
+export function isPlnPerHour(offer: SalaryFields): boolean {
+  return plnRate(offer.salary_currency) === 1 && salaryPeriod(offer.salary_period) === 'hour'
 }
 
 // Already in PLN per month, so an "≈ … PLN/month" estimate would only repeat it.

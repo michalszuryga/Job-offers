@@ -6,7 +6,6 @@ import {
   EmptyState,
   Kbd,
   ScoreBar,
-  ScoreRing,
   Skeleton,
   SkeletonCard,
   StatusPill,
@@ -82,18 +81,8 @@ export function DisplaySections() {
       <Section
         id="score"
         title="Score"
-        lede="Four bands plus “not scored”. The number is always full contrast, the band word is always there, and screen readers hear one phrase: “Match 75 of 100, Strong match”."
+        lede="Where the points came from, one row per category. The number beside a bar carries it; the bar only shows its share of the maximum."
       >
-        <Specimen label="Ring · 44 px, cards" className="kit-rings kit-rings--44">
-          {SCORES.map((score) => (
-            <ScoreRing key={score ?? 'none'} score={score} showBand />
-          ))}
-        </Specimen>
-        <Specimen label="Ring · 64 px, details" className="kit-rings kit-rings--64">
-          {SCORES.map((score) => (
-            <ScoreRing key={score ?? 'none'} score={score} size={64} showBand />
-          ))}
-        </Specimen>
         <Specimen label={`Bars · “Why ${total}?”`} layout="stack">
           <ul className="kit-breakdown">
             {BREAKDOWN.map((row) => (
@@ -114,7 +103,7 @@ export function DisplaySections() {
         </Specimen>
         <Specimen label="Bar tones" layout="stack">
           <ul className="kit-breakdown">
-            {SCORES.filter((score) => score != null).map((score) => {
+            {SCORES.map((score) => {
               const band = scoreBand(score)
               return (
                 <li key={score} className="kit-breakdown__row">
@@ -150,7 +139,7 @@ export function DisplaySections() {
             title="No new offers in the last 24 hours"
             actions={<Button variant="secondary">Show last 3 days</Button>}
           >
-            Next fetch today around 18:00.
+            Next full fetch today around 18:00.
           </EmptyState>
           <EmptyState
             className="kit-frame"

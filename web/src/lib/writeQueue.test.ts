@@ -44,6 +44,25 @@ describe('createWriteQueue', () => {
     await expect(second).resolves.toMatchObject({ status: 'APPLIED' })
   })
 
+  test('another call on the offer takes its turn, and what it changes is built on', async () => {
+    const { save, calls } = controlledSave()
+    const queue = createWriteQueue(save)
+    const asked: string[] = []
+    void queue.enqueue('a', { status: 'DISMISSED' }, BASE)
+    const other = queue.enqueue('a', { status: 'REVIEW' }, BASE, async () => void asked.push('request_cv'))
+    void queue.enqueue('a', { rate: '140 PLN/h' }, BASE)
+    await settle()
+    expect(asked).toEqual([])
+    calls[0].resolve()
+    await expect(other).resolves.toMatchObject({ status: 'REVIEW' })
+    await settle()
+    expect(asked).toEqual(['request_cv'])
+    // Not sent through save_offer_tracking, but the next one that is knows of it.
+    expect(calls.map((c) => c.tracking)).toEqual([
+      { ...BASE, status: 'DISMISSED' }, { ...BASE, status: 'REVIEW', rate: '140 PLN/h' },
+    ])
+  })
+
   test('writes to different offers run in parallel', async () => {
     const { save, calls } = controlledSave()
     const queue = createWriteQueue(save)

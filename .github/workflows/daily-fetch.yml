@@ -5,7 +5,7 @@ on:
   # workflow_dispatch with daily=true at 11:00 and 18:00 Europe/Warsaw, because
   # GitHub's own cron runs hours late or not at all on busy days. The crons below
   # stay as a fallback; in each slot the first daily run fetches, later ones skip.
-  # A second cron-job.org job calls it with tier=fast every 30 minutes, 7:00–21:30 on
+  # A third cron-job.org job calls it with tier=fast at :15 and :45, 7–21 h on
   # workdays: light sources only, and an e-mail only when something new turned up.
   schedule:
     # GitHub cron is UTC-only. All four fire every day; the gate step below keeps
@@ -40,6 +40,8 @@ jobs:
     timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      INFOJOBS_CLIENT_ID: ${{ secrets.INFOJOBS_CLIENT_ID }}
+      INFOJOBS_CLIENT_SECRET: ${{ secrets.INFOJOBS_CLIENT_SECRET }}
     steps:
       - name: Keep only the crons that are 11:41 and 18:41 in Warsaw
         id: gate
@@ -105,7 +107,7 @@ jobs:
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SUMMARY_TO: ${{ vars.SUMMARY_TO }}
+          SUMMARY_TO: ${{ secrets.SUMMARY_TO || vars.SUMMARY_TO }}
           APP_URL: ${{ vars.APP_URL }}
           TIER: ${{ inputs.tier || 'full' }}
         run: |
@@ -120,7 +122,7 @@ jobs:
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SUMMARY_TO: ${{ vars.SUMMARY_TO }}
+          SUMMARY_TO: ${{ secrets.SUMMARY_TO || vars.SUMMARY_TO }}
           APP_URL: ${{ vars.APP_URL }}
         run: |
           if [ "$(TZ=Europe/Warsaw date +%u)" = "1" ] && [ "$(TZ=Europe/Warsaw date +%H)" -lt 15 ]; then

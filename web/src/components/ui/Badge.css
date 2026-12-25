@@ -21,16 +21,11 @@
   vertical-align: middle;
 }
 
-/* "New": a small terracotta label, no fill (visual refresh). 12/16 700, uppercase via CSS
-   so the copy stays sentence case. */
+/* "New": ink on the signal yellow. */
 .ui-badge--new {
-  --badge-fg: var(--new);
-  --badge-bg: transparent;
-  /* No padding: 18 px tall like the status text, so a row keeps its height when read. */
-  padding: 0;
+  --badge-fg: var(--on-signal);
+  --badge-bg: var(--signal);
   font-weight: var(--fw-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .ui-badge--brand {

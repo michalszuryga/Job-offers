@@ -1,27 +1,30 @@
-/* OfferCard (§4.5). .offer and .offer-title are e2e hooks: keep them. The landing's phone
-   preview draws the same card as .offer-preview / .offer-preview__title.
-   Ring in column 1; title + age, meta, then salary + status in column 2. */
+/* OfferCard: one line of the departures poster. Age in the first column, the offer in the
+   middle, the match in the last, so each reads straight down the list. .offer and .offer-title
+   are e2e hooks: keep them. The landing's phone preview draws the same row as .offer-preview. */
 .offer,
 .offer-preview {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   grid-template-areas:
-    'ring head'
-    'ring meta'
-    'ring foot';
-  align-items: start;
+    'age title match'
+    'age meta  match'
+    'age pay   pay'
+    'age flags flags';
   column-gap: var(--space-3);
   row-gap: 2px;
-  padding: var(--space-4) var(--space-2);
+  align-items: start;
+  padding: var(--space-3) var(--gutter);
   color: var(--fg);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-sm);
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
-  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-/* An editorial row on the page (visual refresh): no card, no lift. Hover warms the row. */
 @media (hover: hover) {
   .offer:hover {
-    background: var(--surface);
+    background: var(--surface-2);
   }
 }
 
@@ -30,28 +33,35 @@
   outline-offset: -2px;
 }
 
-/* Desktop: the offer open beside the list, a tinted row with a green rule at its start. */
+/* Desktop: the offer open beside the list. */
 .offer--selected,
 .offer--selected:hover {
   background: var(--brand-tint);
-  box-shadow: inset 3px 0 0 var(--brand);
+  box-shadow: inset 4px 0 0 var(--brand);
 }
 
-.offer__ring {
-  grid-area: ring;
+/* The age is a tag, so every column starts on the same line; new and not opened yet, it is
+   yellow. The words "New" are in it for screen readers. */
+.offer__age {
+  grid-area: age;
+  justify-self: start;
+  margin-block-start: 1px;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  white-space: nowrap;
 }
 
-.offer__head {
-  grid-area: head;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
+.offer__age--new {
+  background: var(--signal);
+  color: var(--on-signal);
+  font-weight: var(--fw-bold);
 }
 
 .offer-title,
 .offer-preview__title {
-  flex: 1;
+  grid-area: title;
   min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -61,45 +71,15 @@
   font-size: var(--fs-title);
   line-height: var(--lh-title);
   font-weight: var(--fw-title);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
-/* Unread (§4.5): heavier, plus a dot. Drawn, so the title's text stays exactly the title. */
 .offer--unread :is(.offer-title, .offer-preview__title) {
   font-weight: var(--fw-title-unread);
 }
 
-.offer--unread :is(.offer-title, .offer-preview__title)::before {
-  content: '';
-  display: inline-block;
-  inline-size: 8px;
-  block-size: 8px;
-  margin-inline-end: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--brand);
-  /* Centred on the capitals of 16/22 text. Raised by relative position rather than
-     vertical-align, so the dot never grows the line box and reading an offer never shifts
-     the list's height. */
-  position: relative;
-  inset-block-start: -0.1em;
-}
-
-.offer__age,
-.offer__meta,
-.offer__salary {
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  font-weight: var(--fw-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.offer__age {
-  flex: none;
-  color: var(--fg-muted);
-  white-space: nowrap;
-}
-
-/* One line; the end (usually the source) gives way first. */
+/* One line; the end (the board's name) gives way first. */
 .offer__meta {
   grid-area: meta;
   min-width: 0;
@@ -109,18 +89,9 @@
   white-space: nowrap;
 }
 
-.offer__foot {
-  grid-area: foot;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-  margin-top: 2px;
-}
-
-/* The amount and its estimate wrap as wholes, never inside "20 000–25 000 PLN/month". */
-.offer__salary {
+/* The hourly rate and the salary as listed wrap as wholes, never inside an amount. */
+.offer__pay {
+  grid-area: pay;
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-2);
@@ -128,46 +99,114 @@
 }
 
 .offer__amount,
-.offer__none,
-.offer__approx {
+.offer__listed,
+.offer__none {
   white-space: nowrap;
 }
 
 .offer__amount {
-  color: var(--fg);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
 }
 
-.offer__none,
-.offer__approx {
+.offer__listed,
+.offer__none {
   color: var(--fg-muted);
 }
 
-.offer__status {
-  flex: none;
-}
-
-.offer__badges {
+.offer__flags {
+  grid-area: flags;
   display: flex;
-  flex: none;
-  gap: var(--space-2);
+  flex-wrap: wrap;
   align-items: center;
+  gap: 2px var(--space-3);
+  min-width: 0;
+  margin-block-start: 2px;
 }
 
-.offer__badges:empty {
-  display: none;
+.offer__against {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--danger);
+  font-weight: var(--fw-semibold);
 }
 
-/* Windows contrast themes drop box-shadows and author backgrounds, which carry the
-   selected row and the unread dot here. System colours bring those back. */
+.offer__against-icon {
+  flex: none;
+}
+
+.offer__maybe {
+  color: var(--warning);
+}
+
+.offer__cv {
+  color: var(--fg-muted);
+}
+
+.offer__cv--ready {
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--signal);
+  color: var(--on-signal);
+  font-weight: var(--fw-bold);
+}
+
+/* The match column: the number large, what it counts under it. */
+.offer__match {
+  grid-area: match;
+  display: grid;
+  justify-items: end;
+  text-align: end;
+}
+
+.offer__match-value {
+  font-size: 20px;
+  line-height: var(--lh-title);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+}
+
+.offer__match-unit {
+  color: var(--fg-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-medium);
+}
+
+.offer__match--strong .offer__match-value {
+  color: var(--success);
+}
+
+.offer__match--weak .offer__match-value {
+  color: var(--fg-muted);
+}
+
+/* Not analysed: the score is only a hint, so it stays quiet. */
+.offer__match--score .offer__match-value {
+  color: var(--fg-muted);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-medium);
+}
+
+/* Not for me: struck out, as on a poster someone has been through with a pen. */
+.offer--dismissed .offer-title {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+/* Windows contrast themes drop box-shadows and author backgrounds, which carry the selected
+   row and the new tag here. System colours bring those back. */
 @media (forced-colors: active) {
   .offer--selected {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
 
-  .offer--unread :is(.offer-title, .offer-preview__title)::before {
-    forced-color-adjust: none;
-    background: CanvasText;
+  .offer__age--new,
+  .offer__cv--ready {
+    border-color: CanvasText;
   }
 }

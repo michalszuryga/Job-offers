@@ -1,19 +1,59 @@
 # JOffers redesign plan (v2)
 
-## Progress (updated 2026-10-14) — start here
+## Direction since December 2026 — read this first
 
-**The redesign plan is complete.** P1–P8 and P10 are committed and deployed (P1 `914dfd6`, P2 `52b1008`, P3 `1584ea4`, P4 `08ea2cd`, P5 `a4dbc72`, P6 `603a2e0`, P7 `1bcc822`, then P8 and P10). **P9 is done** locally (passed V; not committed yet).
+The plan below (P1–P10) and its October refresh describe the app until December 2026. Then both the look and
+the information on it were redone. Where they differ, this section and the code are right.
+
+**Why.** The owner works from the e-mails on a phone and found the app generic: score rings, tinted cards and
+labels, while the two things that decide (the rate, and what speaks against an offer) had to be looked for.
+A row now answers "is this worth opening" by itself, and an offer's page answers "do I fit, and is my CV ready".
+
+**Idea: a station's departures board.** Times, destinations, platforms: plain lines you scan from the left.
+
+- **Colour** (`web/src/styles/tokens.css`): signal yellow for the bar and for what is new or ready; ink on white
+  for everything you read; red only for what speaks against an offer. At night the board is yellow on near-black.
+  Yellow never carries text on white. `contrast.test.ts` checks every pair in both themes.
+- **Type:** Inter only (the serif is gone), heavier for headings and for offers not opened yet.
+- **Mark:** a yellow squircle with three ink bars, the shortest last (offers ranked by match), and a red dot.
+- **Row** (`OfferCard`): age · title · company, contract, source · hourly rate in PLN (≈ when converted) ·
+  reasons against, in red · requirements met (`4/6`), or the score in points until the offer is judged.
+- **Four views** (`ViewTabs`, kept in the preferences): *New*, *CVs* (ready, in the queue, failed), *Applied*
+  (newest first, with the answer), *All*. A potentially remote offer stays behind "+N potentially remote". Offers
+  marked *Not for me* sink to the end of the list. Only *All* shows the full set of filters.
+- **Order** (`matchRank` in `lib/fit.ts`): good fit, partial, not judged yet, weak, and last anything with a
+  reason against it; inside each group by score.
+- **Details:** the verdict with each requirement (`FitCard`), the CV for this offer (`CvCard`: ask, wait, save or
+  share the PDF, what changed), the message to the recruiter (`MessageCard`). The score's breakdown is folded
+  below. A sent offer asks *Any answer?* instead (`Outcome`).
+- **Beside the list on a laptop:** what to do next (`NextSteps`) instead of a summary of numbers.
+- **Gone:** score rings and bands on the list, the segmented control, the star (*Interested* is in the status
+  select and on `i`), the serif, `TodaySummary`.
+
+Data behind it: columns `fit`, `blockers`, `cv_state` of `jobs`, table `offer_cvs`, rpc `request_cv`
+(`db/web_access.sql`). Until a database has them, the app falls back to the old columns and leaves out the verdicts and
+warnings; the CVs tab and *Make a CV* stay, but fail.
+
+The e-mails use the same colours and have buttons for a thumb (`job_finder/notify.py`, inline styles).
+
+**Still open:** the Linux visual baselines (`e2e/visual.spec.ts`) were never made.
+
+---
+
+## Progress until October 2026 (a record)
+
+**The redesign plan is complete.** P1–P8 and P10 are committed and deployed (P1 `914dfd6`, P2 `52b1008`, P3 `1584ea4`, P4 `08ea2cd`, P5 `a4dbc72`, P6 `603a2e0`, P7 `1bcc822`, then P8 and P10). P9 is `a697c53`.
 
 **P9 outcome:**
 - **Budget (A):** the app route budget is 180 kB gzip (was 160): our own target, not a platform limit (§1 #7). Other budgets unchanged.
 - **Slim Supabase client (B), kept:** `lib/supabase.ts` builds the client from `@supabase/auth-js` (`AuthClient`, same options: implicit flow, `detectSessionInUrl`, storageKey `joffers-auth`, auto-refresh) and `@supabase/postgrest-js` (`PostgrestClient` with a fetch that adds `apikey` and the session's access token, as supabase-js's `fetchWithAuth`), both pinned at 2.117.3, the versions supabase-js 2.117.3 used. `@supabase/supabase-js` is uninstalled; the exported `supabase` keeps `.auth`, `.from()`, `.rpc()`, so no caller changed (only `Session` is now typed from auth-js). The Supabase chunk went from 54.7 to 27.9 kB gzip (−26.8 kB, no realtime/storage/functions), so the app route went from 159.1 to 132.3 kB. Every e2e spec passed unchanged. check-bundle still finds the client by chunk name and auth-js's `GoTrueClient`/`X-Client-Info` strings.
-- **Bundle now (gzip):** app 133.4 / 180, landing 87.2 / 90, demo 109.1 / 120, privacy 84.7 / 90, **CSS 20.0 / 20 (19 961 B: 39 B left)**, fonts 133 324 / 146 657 B. The next CSS addition needs a trim or a budget decision.
+- **Bundle then (gzip; today's limits are in `web/scripts/check-bundle.mjs`):** app 133.4 / 180, landing 87.2 / 90, demo 109.1 / 120, privacy 84.7 / 90, **CSS 20.0 / 20 (19 961 B: 39 B left)**, fonts 133 324 / 146 657 B.
 - **Keyboard (C):** `lib/shortcuts.ts` stores the switch (`joffers-shortcuts` = `'0'` when off) and the dialog's open state. `useKeyShortcut` (lib/router.ts) now also ignores keys while shortcuts are off, so x, j, k, o, i, / and ? all follow the switch. OffersPage (≥1024 px) handles j/k (`openOffer`: push from the list, replace while open; the first offer when none is open), / (search) and ? (lazy `ShortcutsDialog`, a modal `<dialog>` that calls `setDialogOpen`). DetailsView handles o (`window.open`, noopener) and i (`changeStatus` → toast with Undo; only where the phone's Star would show, so it never demotes a later stage). Enter is the card's own link. TodaySummary shows the key hints and an "All shortcuts" button (the way back on in the demo, which has no account menu); the account menu has "Keyboard shortcuts" from 1024 px. `keyboard.spec` covers it.
 - **Motion:** already on the tokens (120/200/280 ms, shared easing, lift/press, `@starting-style` sheets, reduced motion through the tokens); the only fix was the tracking form's chevron (200 → 120 ms, like the other chevrons). No new animations beyond the shortcuts dialog's fade-in.
 - **Visual baselines:** `e2e/visual.spec.ts` (@visual) is written; **no baselines yet** (no Docker on this laptop, and macOS baselines must not be made; `*-darwin.png`/`*-win32.png` are gitignored). `tests.yml` has an opt-in `visual` job in `mcr.microsoft.com/playwright:v1.64.0-noble` (`continue-on-error`): on push only once `*-linux.png` baselines exist; by hand (workflow_dispatch) with `update_baselines` it writes them and uploads the `visual-baselines` artifact. README *Visual baselines* explains both routes.
 - README has four light screenshots (`docs/screenshots/`), ROADMAP ticks the redesign and adds the two "Later ideas".
 
-**Visual refresh (editorial, warm), 2026-10-14** — styling and markup polish only, no behaviour change (not committed yet):
+**Visual refresh (editorial, warm), 2026-10-14** — styling and markup polish only, no behaviour change (`dd04965`):
 - **Palette** (tokens.css, same token names; contrast.test passes for every pair, plus the new `--new`): light canvas `#F7F3EC`, surface `#FFFDF9`, surface-2 `#EFE9DF`, line `#E4DCCF`, line-strong `#857A6B`, fg `#1F1A14`, fg-muted `#665C50`; one accent, bottle green `--brand #1E5A45` (hover `#164535`, tint `#E2ECE5`); terracotta `--new #A84B24` for the "New" label only. Dark: canvas `#15120E`, surface `#1D1914`, fg `#EFE8DC`, fg-muted `#AFA493`, brand `#7CC4A2`, new `#EA8E66`. Score bands/tones, warm and ordered: top = success moss `#2F6A35`, strong = info slate `#2C5E78`, fair = warning ochre `#875200`, low = fg-muted (band word always shown); danger brick `#A3381F`.
 - **Brand:** the mark is flat, `--mark-bg #1E5A45` with the ivory (`--mark-ink #FFFDF9`) ring + J (same geometry; `--mark-from/--mark-to` are gone, so §2.1's gradient no longer exists anywhere). brand/mark.svg, favicon.svg, PNGs and og.png re-rendered (`npm run brand`; og.png is now an ivory editorial card with a serif headline and "Every evening around 18:00 …"). theme-color/manifest/head script use the new surfaces (`#FFFDF9` / `#1D1914`, background `#F7F3EC`).
 - **Type:** Newsreader 600 (`@fontsource/newsreader` 5.3.0, static, latin + latin-ext, swap, not preloaded) as `--font-serif` for h1/h2 (base.css `:where(h1,h2)`), the landing display line, feature titles, the band word, summary figures and ScoreRing numerals; metric-matched `Newsreader Fallback` (Georgia, size-adjust 88.33%). Body stays Inter (still preloaded). Display 38/56 px, h1 26/32, h2 24.
@@ -22,7 +62,6 @@
 - **Budgets:** fonts 172 368 B raw (Inter 133 324 + Newsreader 23 876 + 15 168), budget 189 605 B (+10%); CSS total 19.7 kB / 24 kB gzip (went down); JS unchanged.
 
 **Left for the owner:**
-- Commit P9 (and push/deploy when ready).
 - Generate the visual baselines (Docker `npm run test:visual:update`, or run *Tests* by hand with update_baselines), review and commit them; drop `continue-on-error` after two green weeks.
 - Lighthouse on the deployed landing (§1 #6), and the manual checks below (magic link on phone, code sign-in in the installed iOS app, Android back gesture, forced dark theme in an iOS 17.5 simulator).
 - Seen once under load, not reproduced in 10 reruns: public.spec "after sending, the link can be resent…" submitted an empty address (the e-mail field was filled before the landing hydrated). A pre-existing hydration race in the test, unrelated to B; worth a look if it recurs in CI.
@@ -41,9 +80,9 @@
   - Rescore keeps the original remote re-inference (inference overrides the stored flag).
   - Toaster: `--actionbar-h` is the ActionBar's full height incl. safe area; Callout has no `live` prop (wrap it in the view's single `role=status` region).
   - P8: on phones the full-screen details view covers the DemoBanner (it shows on the list and on desktop details). The landing nav hides How it works / Demo / GitHub below 768 px (the hero CTA and the footer carry them). Lighthouse mobile (local, gzip like Pages): Perf 96, A11y 100, BP 100, SEO 100; without compression the local static server scores Perf 80.
-- **Owner actions:** done — `{{ .Token }}` added to the Supabase Magic Link template; the daily fetch is triggered by cron-job.org at 17:45 (see README *Daily trigger*, docs/HOSTING.md). Still open: confirm the repo variable `APP_URL=https://michalszuryga.github.io/Job-offers/`; manual checks (magic link on phone, code sign-in in the installed iOS app, Android back gesture closes details, forced dark theme in an iOS 17.5 simulator — not available on the work laptop; WebKit was used as a stand-in).
+- **Owner actions:** done — `{{ .Token }}` added to the Supabase Magic Link template; the daily fetch is triggered by cron-job.org at 11:00 and 18:00 (see README *Daily trigger*, docs/HOSTING.md). Still open: confirm the repo variable `APP_URL=https://michalszuryga.github.io/Job-offers/`; manual checks (magic link on phone, code sign-in in the installed iOS app, Android back gesture closes details, forced dark theme in an iOS 17.5 simulator; WebKit was used as a stand-in).
 
-**For the executing session:** the app is in `/Users/michalszuryga/Documents/Projects/Personal/JOffers/Job-offers/web`. Stack: Vite 8, React 19, TS 6, Supabase auth-js + postgrest-js (supabase-js until P9). It is hosted on GitHub Pages under `BASE_PATH=/Job-offers/`.
+**For the executing session:** the app is in `web/`. Stack: Vite 8, React 19, TS 6, Supabase auth-js + postgrest-js (supabase-js until P9). It is hosted on GitHub Pages under `BASE_PATH=/Job-offers/`.
 
 **Scripts** (run in `web/`; §6 defines any that are missing):
 - `npm run lint`
@@ -56,8 +95,9 @@
 Python tests: `pytest -q` in the repo root.
 
 **Do not break:**
-- The implicit magic-link flow lands on `BASE_URL` with `#access_token`, and `emailRedirectTo` stays `origin + BASE_URL`.
-- All writes go through rpc `save_offer_tracking` only.
+- The implicit magic-link flow lands on `BASE_URL` with `#access_token`, and `emailRedirectTo` is `origin + BASE_URL` plus the page's query, so an e-mail's `?offer=` survives signing in.
+- The app writes only through the rpc functions in `db/web_access.sql` (`save_offer_tracking`, `save_skip_reason`,
+  `request_cv`, `decide_ats_company`), never straight into a table.
 - Descriptions are rendered as text nodes only.
 - Filters stay in localStorage.
 - Sign-up stays closed (`shouldCreateUser:false`).

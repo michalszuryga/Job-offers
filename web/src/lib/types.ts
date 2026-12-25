@@ -1,3 +1,4 @@
+import type { Analysis, Blocker, CvState, Fit } from './fit'
 import type { ScoringConfig } from './score'
 
 // Must match DEFAULT_STATUSES in job_finder/storage.py and save_offer_tracking() in db/web_access.sql.
@@ -38,12 +39,27 @@ export interface Offer {
   // "Potentially remote": the phrase that kept a hybrid/office offer (job_finder remote_hint).
   // Empty for plainly remote offers; missing on rows and demo data from before it existed.
   remote_hint?: string | null
+  // How the offer fits the owner's CV; null until it is analysed (lib/fit.ts).
+  fit?: Fit | null
+  // What in the offer's text speaks against it.
+  blockers?: Blocker[]
+  // The CV made for this offer; null when none was asked for.
+  cv_state?: CvState | null
+}
+
+// The tailored CV, ready to attach.
+export interface OfferCv {
+  fileName: string
+  pdf: Blob
+  // Markdown, in the owner's language: what changed, what is missing, what the check stopped.
+  notes: string
 }
 
 export interface OfferDetails extends Offer {
   description: string | null
   score_breakdown: string | null
   matched_keywords: string | null
+  analysis?: Analysis | null
 }
 
 // One source in fetch_runs.results. The counts are missing from runs recorded before they existed.

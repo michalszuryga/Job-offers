@@ -1,27 +1,24 @@
-import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, ThumbsDown, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronUp, ExternalLink, ThumbsDown, X } from 'lucide-react'
 import { Button, cx, IconButton, VisuallyHidden } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { closeOffer, openOffer } from '../../lib/router'
-import type { Status } from '../../lib/types'
 import type { ListPosition } from './position'
-import { StatusSelect } from './StatusSelect'
 import './DetailsHeader.css'
 
 interface Props {
   wide: boolean
   position: ListPosition | null
-  status: Status | null
-  onStatus: (status: Status) => void
-  // "Not for me" (DetailsView): null hides it, once the offer is Not for me already.
+  // Null hides or disables each, where it no longer applies (DetailsView).
   onDismiss: (() => void) | null
+  onApplied: (() => void) | null
   url: string
 }
 
 // Sticky, 56 px (§4.8). Back (phone) or Close (desktop) go through the router's close, like
 // Esc and the back gesture. Previous and next replace the history entry (lib/router.ts
-// openOffer), so back still lands on the list. Desktop also gets "Not for me", the Status
-// select and "Open offer" here; the phone has them in the action bar at the bottom.
-export function DetailsHeader({ wide, position, status, onStatus, onDismiss, url }: Props) {
+// openOffer), so back still lands on the list. Desktop also gets the three actions here; the
+// phone has them in the action bar at the bottom.
+export function DetailsHeader({ wide, position, onDismiss, onApplied, url }: Props) {
   const { t } = useI18n()
   // aria-disabled rather than disabled at either end: focus stays on the button that took
   // you there instead of dropping to <body>.
@@ -62,24 +59,17 @@ export function DetailsHeader({ wide, position, status, onStatus, onDismiss, url
       {wide && (
         <div className="details-header__actions">
           {onDismiss && (
-            <Button
-              variant="secondary"
-              icon={ThumbsDown}
-              aria-keyshortcuts="x"
-              className="details-header__dismiss"
-              onClick={onDismiss}
-            >
+            <Button variant="secondary" icon={ThumbsDown} aria-keyshortcuts="x" onClick={onDismiss}>
               {t.details.dismiss}
             </Button>
           )}
-          <StatusSelect status={status} onChange={onStatus} className="details-header__status" />
+          <AppliedButton onApplied={onApplied} />
           <Button
             href={url}
             target="_blank"
             rel="noopener noreferrer"
             trailingIcon={ExternalLink}
             aria-keyshortcuts="o"
-            className="details-header__open"
           >
             {t.details.openOffer}
             <VisuallyHidden> {t.details.newTab}</VisuallyHidden>
@@ -87,5 +77,22 @@ export function DetailsHeader({ wide, position, status, onStatus, onDismiss, url
         </div>
       )}
     </div>
+  )
+}
+
+// "Applied", pressed once: it then stays as the confirmation (aria-disabled, so focus stays).
+export function AppliedButton({ onApplied, className }: { onApplied: (() => void) | null; className?: string }) {
+  const { t } = useI18n()
+  return (
+    <Button
+      variant="secondary"
+      icon={Check}
+      aria-label={onApplied ? t.details.markApplied : undefined}
+      aria-disabled={onApplied ? undefined : true}
+      className={cx('applied', !onApplied && 'applied--done', className)}
+      onClick={onApplied ?? undefined}
+    >
+      {t.details.applied}
+    </Button>
   )
 }

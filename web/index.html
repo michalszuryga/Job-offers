@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <!-- The app bar's --surface in each theme (tokens.css); the head script below
+    <!-- The app bar's --bar in each theme (tokens.css); the head script below
          pins both to one theme when the user forces it. brand.spec keeps them in sync. -->
-    <meta name="theme-color" content="#FFFDF9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1D1914" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFD400" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1A1D20" media="(prefers-color-scheme: dark)" />
     <script>
       // Runs before any stylesheet so a saved theme or language never flashes, and a member
       // never sees the prerendered landing. ES5 on purpose; storage access can throw (private
@@ -15,7 +15,7 @@
       (function () {
         var root = document.documentElement
         var supported = ['en', 'pl']
-        var themeColors = { light: '#FFFDF9', dark: '#1D1914' }
+        var themeColors = { light: '#FFD400', dark: '#1A1D20' }
         var theme = null
         var lang = null
         var session = null
@@ -53,7 +53,7 @@
       })()
     </script>
     <title>JOffers</title>
-    <meta name="description" content="Every day around 12:00 JOffers checks job boards, scores each QA offer 0–100 against your profile and shows why." />
+    <meta name="description" content="JOffers checks job boards all day on workdays, and every day around 11:00 and 18:00. It scores each QA offer 0–100 against your profile and shows why." />
     <!-- Safari before 26 ignores SVG favicons, so it takes the PNG (the same mark).
          The usual order: the sized PNG first, so browsers with SVG support still prefer it. -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -64,12 +64,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="JOffers" />
     <meta property="og:title" content="JOffers — QA jobs, scored for you." />
-    <meta property="og:description" content="Every day around 12:00 JOffers checks job boards, scores each QA offer 0–100 against your profile and shows why." />
+    <meta property="og:description" content="JOffers checks job boards all day on workdays, and every day around 11:00 and 18:00. It scores each QA offer 0–100 against your profile and shows why." />
     <meta property="og:url" content="%SITE_URL%" />
     <meta property="og:image" content="%SITE_URL%og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="JOffers logo and the line “QA jobs, scored for you.” next to a match ring showing 92, Top match." />
+    <meta property="og:image:alt" content="JOffers logo and the line “QA jobs, scored for you.” over three job offers, each with its rate and how many requirements it meets." />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>

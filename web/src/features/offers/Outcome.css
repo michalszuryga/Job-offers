@@ -1,0 +1,46 @@
+/* Outcome: the question and its two answers on one line where they fit. */
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.outcome__heading {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-bold);
+}
+
+.outcome__answers {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The chosen answer in ink, like a selected chip. */
+.outcome__answer[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.outcome__sent {
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+@media (hover: hover) {
+  .outcome__answer[aria-pressed='true']:not([aria-disabled='true']):hover {
+    background: var(--brand-hover);
+  }
+}
+
+@media (forced-colors: active) {
+  .outcome__answer[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

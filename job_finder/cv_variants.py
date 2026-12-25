@@ -55,7 +55,8 @@ def suggest_variant(row, variants):
 
 
 def build_variants(keys=None, base_dir=None, path=DEFAULT_PATH, model=None, tailor_fn=None):
-    """Builds ../CV/variants/<key>.html/.pdf/.md; returns {key: TailorResult or error text}."""
+    """Builds ../CV/variants/<key>/<name> CV.pdf (+ .html, notes.md); returns {key: TailorResult or error text}."""
+    from .cv_plan import PlanError
     from .tailor_cv import TailorError, cv_dir, tailor
     tailor_fn = tailor_fn or tailor
     variants = load_variants(path)
@@ -70,11 +71,12 @@ def build_variants(keys=None, base_dir=None, path=DEFAULT_PATH, model=None, tail
                                           + (variant.get("focus") or "")}
         try:
             result = tailor_fn(offer, base_dir=base_dir, model=model)
-        except TailorError as exc:
+        except (TailorError, PlanError) as exc:
             results[key] = str(exc)
             continue
+        (out / key).mkdir(exist_ok=True)
         for produced in (result.html_path, result.pdf_path, result.notes_path):
             if produced:
-                shutil.copyfile(produced, out / f"{key}{Path(produced).suffix}")
+                shutil.copyfile(produced, out / key / Path(produced).name)
         results[key] = result
     return results

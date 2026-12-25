@@ -40,6 +40,20 @@ describe('demo fixtures', () => {
     expect(offers.filter((offer) => offer.score == null)).toHaveLength(1)
   })
 
+  test('fits of two kinds, counted from the listed requirements, and a reason against one offer', () => {
+    const analysed = offers.filter((offer) => offer.fit)
+    expect(new Set(analysed.map((offer) => offer.fit!.verdict))).toEqual(new Set(['strong', 'medium']))
+    for (const offer of analysed) {
+      const { requirements } = demoDetails(offer)!.analysis!
+      expect(offer.fit!.total, offer.title!).toBe(requirements.length)
+      expect(offer.fit!.met, offer.title!).toBe(requirements.filter((item) => item.covered === 'yes').length)
+    }
+    // The words quoted as the reason are in the offer itself.
+    const against = offers.filter((offer) => offer.blockers!.length > 0)
+    expect(against).toHaveLength(1)
+    expect(demoDetails(against[0])!.description).toContain(against[0].blockers![0].phrase)
+  })
+
   test('one source failed in the last run', () => {
     const health = sourceHealth(dashboard.lastRun)
     expect(health.state).toBe('failed')
@@ -54,10 +68,10 @@ describe('demo fixtures', () => {
     }
   })
 
-  test('the landing preview: the three new offers and one marked, best first', () => {
+  test('the landing preview: the three new offers and one marked, the best fits first', () => {
     const preview = previewOffers(NOW)
-    expect(preview).toHaveLength(4)
-    expect(preview.map((offer) => offer.score)).toEqual([...preview.map((offer) => offer.score)].sort((a, b) => b! - a!))
+    expect(preview.map((offer) => offer.fit!.verdict)).toEqual(['strong', 'strong', 'medium', 'medium'])
+    expect(preview.filter((offer) => DEMO_NEW_IDS.has(offer.external_id))).toHaveLength(3)
   })
 })
 

@@ -31,7 +31,12 @@ export function isStatus(value: unknown): value is Status {
   return STATUSES.includes(value as Status)
 }
 
-// Pipeline position, e.g. the Star hides at INTERESTED or later (§4.8). No status yet means TO_REVIEW.
+// An application went out, whatever came of it.
+export function wasSent(status: Status | null): boolean {
+  return status === 'APPLIED' || status === 'INTERVIEW' || status === 'REJECTED' || status === 'WITHDRAWN'
+}
+
+// Pipeline position, e.g. the i key stops working at INTERESTED or later (§4.7). No status yet means TO_REVIEW.
 // DISMISSED comes last, so it counts as past every stage.
 export function statusAtLeast(status: Status | null, min: Status): boolean {
   return STATUSES.indexOf(status ?? 'TO_REVIEW') >= STATUSES.indexOf(min)

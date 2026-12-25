@@ -15,42 +15,51 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 const v2 = (value: Record<string, unknown>) => JSON.stringify({ v: 2, ...value })
+const v3 = (value: Record<string, unknown>) => JSON.stringify({ v: 3, ...value })
 
 describe('parseFilters', () => {
   test('defaults when nothing usable is stored', () => {
     for (const raw of [null, '', '{', 'null', '[]', '42', '"24h"']) expect(parseFilters(raw), String(raw)).toEqual(DEFAULT_FILTERS)
   })
 
-  test('keeps valid v2 values', () => {
-    const stored = { window: '24h', minScore: 65, status: 'APPLIED', source: 'No Fluff Jobs', query: 'gamma', sort: 'salary', work: 'maybe' }
-    expect(parseFilters(v2(stored))).toEqual(stored)
+  test('keeps valid values', () => {
+    const stored = { view: 'all', window: '24h', minScore: 65, status: 'APPLIED', source: 'No Fluff Jobs', query: 'gamma', sort: 'salary', work: 'maybe' }
+    expect(parseFilters(v3(stored))).toEqual(stored)
   })
 
   test('replaces only the invalid fields', () => {
-    const stored = { window: 'week', minScore: '70', status: 'ARCHIVED', source: 3, query: null, sort: 'random' }
-    expect(parseFilters(v2(stored))).toEqual(DEFAULT_FILTERS)
-    expect(parseFilters(v2({ window: '3d', status: 'WEIRD' }))).toEqual({ ...DEFAULT_FILTERS, window: '3d' })
+    const stored = { view: 'mine', window: 'week', minScore: '70', status: 'ARCHIVED', source: 3, query: null, sort: 'random' }
+    expect(parseFilters(v3(stored))).toEqual(DEFAULT_FILTERS)
+    expect(parseFilters(v3({ view: 'sent', window: '3d', status: 'WEIRD' }))).toEqual({ ...DEFAULT_FILTERS, view: 'sent', window: '3d' })
   })
 
-  test('the P6 defaults: the New view, best match first', () => {
-    expect(DEFAULT_FILTERS).toEqual({ window: 'new', minScore: 0, status: 'ALL', source: 'ALL', query: '', sort: 'score', work: 'remote' })
+  test('the defaults: the New view, best match first', () => {
+    expect(DEFAULT_FILTERS).toEqual({ view: 'new', window: 'any', minScore: 0, status: 'ALL', source: 'ALL', query: '', sort: 'score', work: 'remote' })
   })
 })
 
-describe('v1 → v2 migration', () => {
-  test("a stored 24 h becomes New once; v2's 24 h stays", () => {
-    expect(parseFilters(JSON.stringify({ window: '24h' })).window).toBe('new')
-    expect(parseFilters(v2({ window: '24h' })).window).toBe('24h')
-    // The other v1 windows mean what they always did.
-    for (const window of ['any', '3d', '7d']) expect(parseFilters(JSON.stringify({ window })).window).toBe(window)
+describe('older saved filters', () => {
+  const place = (raw: string) => {
+    const { view, window } = parseFilters(raw)
+    return [view, window]
+  }
+
+  test("v2's New stays New, and its date windows open in All", () => {
+    expect(place(v2({ window: 'new' }))).toEqual(['new', 'any'])
+    for (const window of ['any', '24h', '3d', '7d']) expect(place(v2({ window }))).toEqual(['all', window])
   })
 
-  test('the migrated value is saved as v2, so the next load keeps a later 24 h', () => {
+  test("v1's default 24 h meant what's new", () => {
+    expect(place(JSON.stringify({ window: '24h' }))).toEqual(['new', 'any'])
+    for (const window of ['any', '3d', '7d']) expect(place(JSON.stringify({ window }))).toEqual(['all', window])
+  })
+
+  test('the migrated value is saved as v3, so the next load keeps a later choice', () => {
     const storage = memoryStorage({ [FILTERS_KEY]: JSON.stringify({ window: '24h', minScore: 70, hideReviewed: true }) })
     const migrated = loadFilters(storage)
-    expect(migrated).toEqual({ ...DEFAULT_FILTERS, window: 'new', minScore: 65 })
-    saveFilters({ ...migrated, window: '24h' }, storage)
-    expect(loadFilters(storage).window).toBe('24h')
+    expect(migrated).toEqual({ ...DEFAULT_FILTERS, minScore: 65 })
+    saveFilters({ ...migrated, view: 'new', window: '24h' }, storage)
+    expect(loadFilters(storage)).toEqual({ ...DEFAULT_FILTERS, minScore: 65, window: '24h' })
   })
 
   test('min score snaps down to a preset', () => {
@@ -71,11 +80,15 @@ describe('v1 → v2 migration', () => {
 })
 
 describe('active filters', () => {
-  test('the window and the sort are not filters', () => {
-    expect(activeFilters({ ...DEFAULT_FILTERS, window: 'any', sort: 'newest' })).toEqual([])
-    const busy: Filters = { ...DEFAULT_FILTERS, minScore: 65, status: 'REVIEW', source: 'Board', query: 'qa' }
-    expect(activeFilters(busy)).toEqual(['minScore', 'status', 'source', 'query'])
-    expect(activeFilters({ ...DEFAULT_FILTERS, work: 'maybe' })).toEqual(['work'])
+  test('the view and the sort are not filters', () => {
+    expect(activeFilters({ ...DEFAULT_FILTERS, view: 'all', sort: 'newest' })).toEqual([])
+  })
+
+  test('each view counts only the filters it uses', () => {
+    const busy: Filters = { ...DEFAULT_FILTERS, window: '3d', minScore: 65, status: 'REVIEW', source: 'Board', query: 'qa', work: 'maybe' }
+    expect(activeFilters({ ...busy, view: 'all' })).toEqual(['window', 'minScore', 'status', 'source', 'query', 'work'])
+    expect(activeFilters(busy)).toEqual(['minScore', 'source', 'query', 'work'])
+    expect(activeFilters({ ...busy, view: 'sent' })).toEqual(['source', 'query'])
   })
 
   test('the work mode defaults to remote, also for filters saved before it existed', () => {
@@ -84,18 +97,18 @@ describe('active filters', () => {
     expect(parseFilters(JSON.stringify({ v: 2, work: 'nonsense' })).work).toBe('remote')
   })
 
-  test('clearing keeps the window and the sort', () => {
-    const busy: Filters = { window: '7d', minScore: 80, status: 'APPLIED', source: 'Board', query: 'qa', sort: 'salary', work: 'maybe' }
-    expect(clearFilters(busy)).toEqual({ ...DEFAULT_FILTERS, window: '7d', sort: 'salary' })
+  test('clearing keeps the view and the sort', () => {
+    const busy: Filters = { view: 'all', window: '7d', minScore: 80, status: 'APPLIED', source: 'Board', query: 'qa', sort: 'salary', work: 'maybe' }
+    expect(clearFilters(busy)).toEqual({ ...DEFAULT_FILTERS, view: 'all', sort: 'salary' })
   })
 })
 
 describe('loadFilters / saveFilters', () => {
   test('round-trip through joffers-filters, versioned', () => {
     const storage = memoryStorage()
-    const filters = { window: '7d', minScore: 50, status: 'REVIEW', source: 'ALL', query: 'qa', sort: 'newest', work: 'all' } as const
+    const filters = { view: 'all', window: '7d', minScore: 50, status: 'REVIEW', source: 'ALL', query: 'qa', sort: 'newest', work: 'all' } as const
     saveFilters({ ...filters }, storage)
-    expect(JSON.parse(storage.data.get(FILTERS_KEY)!)).toEqual({ v: 2, ...filters })
+    expect(JSON.parse(storage.data.get(FILTERS_KEY)!)).toEqual({ v: 3, ...filters })
     expect(loadFilters(storage)).toEqual(filters)
   })
 

@@ -22,7 +22,6 @@ export function Hero({ notice, onSignedIn }: Props) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero__copy">
-        {/* A small-caps kicker over the headline, as an editorial page would (visual refresh). */}
         <p className="hero__kicker">{t.landing.badge}</p>
         <h1 id="hero-title" className="hero__title">
           {t.landing.title}

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Dashboard, OfferDetails } from './types'
+import type { Dashboard, OfferCv, OfferDetails } from './types'
 import { createWriteQueue, type SaveTracking, type WriteQueue } from './writeQueue'
 
 // Where the offers screens get their data (plan §3, data change 4): Supabase for members
@@ -16,6 +16,11 @@ export interface DataSource {
   decideCompany?: (ats: string, slug: string, approve: boolean) => Promise<string>
   // rpc save_skip_reason: why an offer was skipped, from the e-mail's links. Members only.
   saveSkipReason?: (externalId: string, reason: string) => Promise<void>
+  // rpc request_cv: a CV for this offer, made by `prepare` on the owner's computer within
+  // minutes. Members only; without it the screens leave out everything about CVs.
+  requestCv?: (externalId: string) => Promise<void>
+  // The finished file (table offer_cvs), once cv_state says it is ready.
+  loadCv?: (externalId: string) => Promise<OfferCv>
   // Whether the screens remember filters and locally seen offers in localStorage. The demo
   // doesn't, so trying it never changes what a member's own list shows.
   persistent: boolean

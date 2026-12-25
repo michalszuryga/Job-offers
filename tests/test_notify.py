@@ -2,6 +2,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from bs4 import BeautifulSoup
 
 from job_finder import notify
 from job_finder.models import Job
@@ -10,6 +11,10 @@ from job_finder.storage import JobStore
 
 def _row(score, title, **extra):
     return {"score": score, "title": title, "company": "Acme", "url": f"https://board.test/{score}", **extra}
+
+
+def _links(html):
+    return [(a["href"], a.get_text()) for a in BeautifulSoup(html, "html.parser").find_all("a")]
 
 
 def test_summary_lists_top_offers_with_links_and_failed_sources(monkeypatch):
@@ -28,7 +33,7 @@ def test_summary_lists_top_offers_with_links_and_failed_sources(monkeypatch):
     assert "⚠️ Pracuj.pl: HTTPError" in text and "JustJoin" not in text
     silent = {"results": [{"name": "Bulldogjob", "error": "", "error_type": "AssertionError"}]}
     assert "⚠️ Bulldogjob: AssertionError" in notify.build_summary([], silent)[1]
-    assert '<a href="https://board.test/90">QA 0</a>' in html
+    assert ("https://board.test/90", "QA 0") in _links(html)
     assert "https://app.test/" in html
 
 
@@ -162,8 +167,7 @@ def test_app_links_open_the_new_view_and_the_best_offer(monkeypatch, app_url):
     best_link = "https://app.test/Job-offers/?offer=https%3A%2F%2Fboard.test%2Foferta%3Fid%3D7%26ref%3Dlist"
     assert f"Otwórz JOffers: {new_view}" in text
     assert f"Otwórz najlepszą ofertę: {best_link}" in text
-    assert f'<a href="{new_view}">Otwórz JOffers</a>' in html
-    assert f'<a href="{best_link}">Otwórz najlepszą ofertę</a>' in html
+    assert _links(html)[-2:] == [(new_view, "Otwórz JOffers"), (best_link, "Otwórz najlepszą ofertę")]
 
 
 def test_no_best_offer_link_without_new_offers(monkeypatch):
@@ -208,4 +212,13 @@ def test_each_offer_has_a_one_tap_applied_link(monkeypatch):
     _, text, html = notify.build_summary([_row(80, "QA", external_id="https://board.test/a")], None)
     link = "https://app.test/?offer=https%3A%2F%2Fboard.test%2Fa&mark=applied"
     assert f"Aplikowałem: {link}" in text
-    assert f'href="{link.replace("&", "&amp;")}"' in html and "✓ Aplikowałem" in html
+    assert (link, "✓ Aplikowałem") in _links(html)
+
+
+def test_a_full_e_mail_stays_under_the_size_at_which_gmail_cuts_it_off(monkeypatch):
+    monkeypatch.setenv("APP_URL", "https://some-user.github.io/Job-offers/")
+    url = "https://justjoin.it/job-offer/some-company-senior-quality-assurance-engineer-warszawa-testing-"
+    rows = [_row(70, "Senior Quality Assurance Engineer (Playwright)", external_id=f"{url}{i}", salary_min=18000, salary_max=24000,
+                 salary_currency="PLN", salary_period="month", description="German required (C1). Three days a week in the office.")
+            for i in range(notify.MAX_WITH_REASONS)]
+    assert len(notify.build_summary(rows, None)[2].encode()) < 100_000

@@ -1,0 +1,80 @@
+/* NextSteps (§4.7): the desktop right pane while no offer is open. Sticky like the details
+   pane it stands in for. */
+.next {
+  position: sticky;
+  top: var(--appbar-h);
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 640px;
+  padding: var(--space-6) var(--space-8);
+}
+
+.next__heading {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--fw-h1);
+  letter-spacing: var(--ls-h1);
+}
+
+.next__list {
+  list-style: none;
+  border-block-start: 2px solid var(--fg);
+}
+
+.next__step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-block-size: 76px;
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--line);
+}
+
+.next__text {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+
+.next__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-bold);
+}
+
+.next__detail {
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: 20px;
+}
+
+/* Keyboard hints: one muted line of keycaps, then the button to the full list. */
+.next__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Text in line with the hints when it wraps under them. */
+.next__keys > button {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.next__key-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.next__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

@@ -44,9 +44,9 @@ export function clearView() {
   if (viewFrom(location.search) != null) navigate(withoutView(location.href), { replace: true, state: history.state })
 }
 
-// ?mark=applied|skip|interview|rejected, the e-mails' per-offer links: opens ?offer= and sets
-// its status once (OffersPage), then the params are dropped like ?view=. A skip also carries
-// &reason=, one of save_skip_reason()'s in db/web_access.sql.
+// ?mark=applied|skip|interview|rejected|cv, the e-mails' per-offer links: opens ?offer= and sets
+// its status once, or asks for its CV (OffersPage), then the params are dropped like ?view=. A
+// skip also carries &reason=, one of save_skip_reason()'s in db/web_access.sql.
 const MARKS: Record<string, Status> = {
   applied: 'APPLIED',
   skip: 'DISMISSED',
@@ -55,9 +55,13 @@ const MARKS: Record<string, Status> = {
 }
 const SKIP_REASONS = ['rate', 'fit', 'hybrid', 'language', 'automation', 'other']
 
-export function markFrom(search: string): { status: Status; reason: string | null } | null {
+export type Mark = { status: Status; reason: string | null } | { status: null; reason: null }
+
+// `status` null: the CV link, which has no status of its own to set.
+export function markFrom(search: string): Mark | null {
   const params = new URLSearchParams(search)
   const mark = params.get('mark') ?? ''
+  if (mark === 'cv') return { status: null, reason: null }
   if (!Object.hasOwn(MARKS, mark)) return null
   const reason = params.get('reason')
   return { status: MARKS[mark], reason: mark === 'skip' && reason && SKIP_REASONS.includes(reason) ? reason : null }
@@ -69,6 +73,11 @@ export function clearMark() {
   url.searchParams.delete('mark')
   url.searchParams.delete('reason')
   navigate(url.pathname + url.search, { replace: true, state: history.state })
+}
+
+// Takes ?offer= off this entry without going back, for a link to an offer that is gone.
+export function dropOffer() {
+  if (offerIdFrom(location.search) != null) navigate(withOffer(location.href, null), { replace: true, state: null })
 }
 
 // ?company=greenhouse/fluxon&decision=approve|skip, the Monday e-mail's links (discover-ats).

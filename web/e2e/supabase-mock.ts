@@ -25,8 +25,31 @@ export function offer(id: string, title: string, company: string, score: number 
     application_status: 'TO_REVIEW',
     applied_rate: '',
     notice_period: '',
-    applied_at: null,
+    applied_at: null as string | null,
+    fit: '',
+    blockers: '',
+    cv_state: '',
     ...extra,
+  }
+}
+
+// What `prepare` leaves on an offer it has read (job_finder/storage.py save_ai_analysis): the
+// counts on the row, the requirements in the details. Spread into offer()'s extra.
+export function analysed(
+  verdict: 'strong' | 'medium' | 'weak',
+  requirements: [text: string, covered: 'yes' | 'partial' | 'no', core?: boolean][],
+  more: { blocker?: string; nice?: string[]; same_as?: string; message?: string; message_check?: string[]; cv_error?: string } = {},
+) {
+  const missing = requirements.filter(([, covered]) => covered === 'no').map(([text]) => text)
+  return {
+    fit: JSON.stringify({
+      verdict, met: requirements.filter(([, covered]) => covered === 'yes').length, total: requirements.length,
+      missing: missing.slice(0, 4), blocker: more.blocker ?? '',
+    }),
+    ai_analysis: JSON.stringify({
+      verdict, missing, blocker: '', nice: [], same_as: '', message: '', ...more,
+      requirements: requirements.map(([text, covered, core = false]) => ({ text, covered, core, facts: [] })),
+    }),
   }
 }
 
@@ -109,6 +132,16 @@ export interface MockOptions {
   failRpc?: (call: Record<string, unknown>) => boolean
   // Milliseconds each save_offer_tracking call takes, to catch writes while one is in flight.
   rpcDelay?: number
+  // A database before db/web_access.sql added the fit, blockers and cv_state columns.
+  oldColumns?: boolean
+  // request_cv answers with a 503.
+  failCvRequest?: boolean
+  // What the file of a ready CV holds.
+  cvText?: string
+  // The sentences its notes list as new; none by default.
+  cvSentences?: string[]
+  // Every board answered in the last run, so the list has nothing to warn about.
+  healthy?: boolean
 }
 
 export interface MockState {
@@ -118,7 +151,27 @@ export interface MockState {
   otpRequests: Record<string, unknown>[]
   // Code sign-ins (verifyOtp); any code is accepted.
   verifyRequests: Record<string, unknown>[]
+  // Offers a CV was asked for.
+  cvRequests: string[]
 }
+
+export const CV_NAME = 'Jan Tester CV.pdf'
+const cvNotes = (sentences: string[] = ['brak']) => `# QA Engineer — Acme
+
+https://board.test/acme
+
+## Nowe zdania, przeczytaj przed wysłaniem
+${sentences.map((text) => `- ${text}`).join('\n')}
+
+## Zmiany
+- Profil zaczyna się od testów API
+
+## Braki względem oferty
+- Cypress
+
+## Kontrola
+- Słowa z oferty, które są w CV: 7 z 8. Nie ma: Cypress.
+`
 
 function fakeJwt(sub: string) {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -145,6 +198,14 @@ export async function signIn(page: Page, { expired = false } = {}) {
   await page.addInitScript((value) => localStorage.setItem('joffers-auth', value), session)
 }
 
+// Where the link in the sign-in e-mail lands: GoTrue redirects to the address the request named
+// (state.otpRequests' redirect_to) with the session in the fragment.
+export function magicLink(redirectTo: string): string {
+  const { access_token, refresh_token, token_type, expires_in, expires_at } = ownerSession()
+  const session = { access_token, refresh_token, token_type, expires_in: String(expires_in), expires_at: String(expires_at), type: 'magiclink' }
+  return `${redirectTo}#${new URLSearchParams(session)}`
+}
+
 // PostgREST filter values: "eq.x" or "in.(a,b,c)".
 function filterValues(param: string | null): string[] | null {
   if (!param) return null
@@ -154,7 +215,7 @@ function filterValues(param: string | null): string[] | null {
 }
 
 export async function mockSupabase(page: Page, options: MockOptions = {}): Promise<MockState> {
-  const state: MockState = { rpcCalls: [], failedRpcCalls: [], otpRequests: [], verifyRequests: [] }
+  const state: MockState = { rpcCalls: [], failedRpcCalls: [], otpRequests: [], verifyRequests: [], cvRequests: [] }
   let jobFailures = options.failJobs ?? 0
   const offers = options.offers ?? OFFERS
   const newIds = options.newIds ?? NEW_IDS
@@ -208,7 +269,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
             error: 'offer 123: missing title', error_type: 'OfferParseError' },
           { name: 'Pracuj.pl', candidates: 0, inserted: 0, rejected: 0, seconds: 1.3,
             error: '403 Client Error: Forbidden for url: https://www.pracuj.pl/praca', error_type: 'HTTPError' },
-        ]),
+        ].map((board) => (options.healthy ? { ...board, error: '', error_type: '' } : board))),
       }])
     }
     if (path === '/rest/v1/jobs') {
@@ -225,6 +286,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
             + 'Oferujemy • Praca zdalna',
           score_breakdown: JSON.stringify(breakdownFor(match)),
         })
+      }
+      if (options.oldColumns && url.searchParams.get('select')?.includes('cv_state')) {
+        return json(route, { code: '42703', message: 'column jobs.cv_state does not exist', details: null, hint: null }, 400)
       }
       if (jobFailures > 0) {
         jobFailures -= 1
@@ -247,6 +311,16 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
       }
       state.rpcCalls.push(call)
       return route.fulfill({ status: 204 })
+    }
+    if (path === '/rest/v1/rpc/request_cv') {
+      if (options.failCvRequest) return json(route, { message: 'upstream connect error' }, 503)
+      state.cvRequests.push(request.postDataJSON().p_external_id)
+      return route.fulfill({ status: 204 })
+    }
+    if (path === '/rest/v1/offer_cvs') {
+      return json(route, {
+        file_name: CV_NAME, pdf_base64: Buffer.from(options.cvText ?? '%PDF-1.4 stand-in').toString('base64'), notes: cvNotes(options.cvSentences),
+      })
     }
     if (path === '/rest/v1/rpc/save_skip_reason') {
       state.rpcCalls.push(request.postDataJSON())

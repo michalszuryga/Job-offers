@@ -1,6 +1,8 @@
 """Salary normalization helpers for scoring job offers."""
 
 APPROXIMATE_PLN_RATES = {"EUR": 4.40, "USD": 4.00, "GBP": 5.20, "CHF": 4.70}
+# About 252 workdays a year, 8 hours each. The profile (scoring.salary_bonus) can say otherwise.
+HOURS_PER_MONTH, WORKDAYS_PER_MONTH = 168, 21
 
 PERIOD_ALIASES = {
     "hour": "hour", "hourly": "hour", "h": "hour",
@@ -94,9 +96,9 @@ def monthly_salary_pln(job, salary_cfg):
         return None
 
     if period == "hour":
-        monthly = float(low) * float(salary_cfg.get("hours_per_month", 160))
+        monthly = float(low) * float(salary_cfg.get("hours_per_month", HOURS_PER_MONTH))
     elif period == "day":
-        monthly = float(low) * float(salary_cfg.get("workdays_per_month", 20))
+        monthly = float(low) * float(salary_cfg.get("workdays_per_month", WORKDAYS_PER_MONTH))
     elif period == "year":
         monthly = float(low) / 12
     elif period == "month":

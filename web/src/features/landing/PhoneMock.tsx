@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Logo } from '../../components/ui'
+import { cx, Logo } from '../../components/ui'
 import { useI18n } from '../../i18n'
+import { VIEWS } from '../../lib/prefs'
 import { SCORE_DEFAULTS } from '../../lib/score'
 import { OfferCard } from '../offers/OfferCard'
 import { DEMO_NEW_IDS, previewOffers } from '../demo/fixtures'
@@ -22,15 +23,17 @@ export function PhoneMock() {
       <div className="phone-mock__device" inert aria-hidden="true">
         <div className="phone-mock__screen">
           <div className="phone-mock__bar">
-            <Logo size={24} decorative />
+            <Logo size={26} decorative />
             <span className="phone-mock__avatar">A</span>
           </div>
-          <div className="phone-mock__batch">
-            <span className="phone-mock__summary">{t.batch.summary(fresh, t.time.hoursAgo(2))}</span>
-            <span className="phone-mock__progress">
-              <span className="phone-mock__progress-fill" />
-            </span>
+          <div className="phone-mock__tabs">
+            {VIEWS.map((view, index) => (
+              <span key={view} className={cx('phone-mock__tab', index === 0 && 'phone-mock__tab--on')}>
+                {t.views.names[view]}
+              </span>
+            ))}
           </div>
+          <p className="phone-mock__summary">{t.batch.summary(fresh, t.time.hoursAgo(2))}</p>
           <ul className="phone-mock__list">
             {offers.map((offer) => (
               <li key={offer.external_id}>

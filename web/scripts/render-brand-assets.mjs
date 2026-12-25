@@ -12,7 +12,6 @@ const web = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
 
 const MARK = readFileSync(web('brand/mark.svg'), 'utf8')
 const FONT = readFileSync(web('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'))
-const SERIF = readFileSync(web('node_modules/@fontsource/newsreader/files/newsreader-latin-600-normal.woff2'))
 const TOKENS = readFileSync(web('src/styles/tokens.css'), 'utf8')
 
 // Colours straight from tokens.css, so the assets follow palette changes.
@@ -21,7 +20,7 @@ function token(name) {
   if (!pair) throw new Error(`--${name} is not a light-dark() pair in tokens.css`)
   return { light: pair[1], dark: pair[2] }
 }
-// og.png is an ivory page in the light palette (visual refresh).
+// og.png is the light palette's poster.
 const light = (name) => token(name).light
 
 const [, glyph] = MARK.match(/(<g[\s\S]*<\/g>)/)
@@ -40,7 +39,6 @@ function fullBleed(ratio) {
 }
 
 const FONT_FACE = `@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/woff2;base64,${FONT.toString('base64')}) format('woff2')}`
-const SERIF_FACE = `@font-face{font-family:Newsreader;font-weight:600;src:url(data:font/woff2;base64,${SERIF.toString('base64')}) format('woff2')}`
 
 const page = (body, css = '') => `<!doctype html><meta charset="utf-8"><style>
 ${FONT_FACE}
@@ -49,47 +47,35 @@ html,body{width:100%;height:100%;background:transparent}
 body>svg{display:block;width:100%;height:100%}
 ${css}</style>${body}`
 
+// Three lines of the board: age, offer, rate, requirements met. Made-up companies, as in the demo.
+const ROWS = [
+  ['3 h', 'QA Engineer, API', 'Northbeam Health', '140–170 PLN/h', '8/9'],
+  ['5 h', 'Senior Test Engineer', 'Kestrel Cloud', '150–180 PLN/h', '7/8'],
+  ['9 h', 'Manual Tester, SQL', 'Fernway Labs', '110–130 PLN/h', '6/7'],
+]
+
 const og = page(`
-<main>
+<header>
   <div class="logo">${MARK}<span>JOffers</span></div>
-  <div class="copy">
-    <span class="kicker">Private beta</span>
-    <h1>QA jobs, scored<br>for you.</h1>
-    <p>Every day around 12:00 — scored <span class="nb">0–100</span> against your&nbsp;profile.</p>
-  </div>
-</main>
-<figure>
-  <svg viewBox="0 0 100 100">
-    <circle class="track" cx="50" cy="50" r="44"/>
-    <circle class="arc" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="92 100" transform="rotate(-90 50 50)"/>
-  </svg>
-  <div class="score"><strong>92</strong><span>Top match</span></div>
-</figure>`, `
-${SERIF_FACE}
-body{position:relative;overflow:hidden;background:${light('canvas')};color:${light('fg')};font-family:Inter,sans-serif;font-feature-settings:'tnum'}
-/* An editorial page: a rule of ink across the top and one at the foot, no glow. */
-body::before,body::after{content:'';position:absolute;left:80px;right:80px;border-top:2px solid ${light('fg')}}
-body::before{top:40px}
-body::after{bottom:40px;border-top-width:1px;border-color:${light('line')}}
-main{position:absolute;inset:76px 0 76px 80px;display:flex;flex-direction:column;justify-content:space-between}
-.logo{display:flex;align-items:center;gap:18px;font-size:44px;font-weight:700;letter-spacing:-0.03em}
-.logo svg{width:56px;height:56px}
-.copy{display:flex;flex-direction:column;align-items:flex-start;gap:22px;max-width:680px}
+  <h1>QA jobs, scored for you.</h1>
+</header>
+<ul>${ROWS.map(([age, title, company, pay, fit]) => `
+  <li><b class="age">${age}</b><span><strong>${title}</strong> ${company}</span><b>${pay}</b><b class="fit">${fit}</b></li>`).join('')}
+</ul>`, `
+body{display:flex;flex-direction:column;background:${light('surface')};color:${light('fg')};font-family:Inter,sans-serif;font-feature-settings:'tnum'}
+header{display:flex;flex-direction:column;justify-content:space-between;height:342px;padding:48px 64px 44px;background:${light('bar')};color:${light('on-bar')}}
+/* The mark's own square is the bar's yellow, so its bars line up with the headline. */
+.logo{display:flex;align-items:center;gap:14px;margin-left:-14px;font-size:44px;font-weight:700;letter-spacing:-0.03em}
+.logo svg{width:64px;height:64px}
 /* Sized for a ~300 px wide preview card, where everything shrinks to a quarter. */
-.kicker{display:flex;align-items:center;gap:16px;font-size:24px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${light('brand-ink')}}
-.kicker::before{content:'';width:44px;border-top:2px solid currentColor}
-h1{font-family:Newsreader,serif;font-size:88px;line-height:90px;font-weight:600;letter-spacing:-0.015em}
-.nb{white-space:nowrap}
-p{font-size:30px;line-height:40px;font-weight:450;color:${light('fg-muted')};max-width:620px}
-figure{position:absolute;right:104px;top:50%;width:300px;height:300px;transform:translateY(-50%)}
-figure svg{width:100%;height:100%;overflow:visible}
-figure circle{fill:none;stroke-width:3;stroke-linecap:round}
-/* The real ScoreRing (plan §2.3): a 92 is the top band, so success on its tint. */
-.track{stroke:${light('success-tint')}}
-.arc{stroke:${light('success')}}
-.score{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
-.score strong{font-family:Newsreader,serif;font-size:128px;line-height:1;font-weight:600}
-.score span{font-size:28px;font-weight:600;color:${light('success')}}
+h1{font-size:100px;line-height:104px;font-weight:800;letter-spacing:-0.05em;white-space:nowrap}
+ul{flex:1;display:flex;flex-direction:column;padding:0 64px;list-style:none}
+li{flex:1;display:grid;grid-template-columns:120px 1fr auto 110px;align-items:center;font-size:32px;color:${light('fg-muted')};border-bottom:2px solid ${light('line')}}
+li:last-child{border:0}
+strong,b{font-weight:700;color:${light('fg')}}
+strong{margin-right:10px}
+.age{justify-self:start;padding:4px 14px;border-radius:8px;background:${light('signal')};color:${light('on-signal')}}
+.fit{text-align:right;font-size:40px;color:${light('success')}}
 `)
 
 const ASSETS = [

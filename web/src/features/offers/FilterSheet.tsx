@@ -9,13 +9,15 @@ interface Props {
   filters: Filters
   onChange: FilterChange
   sources: readonly string[]
+  withSearch: boolean
   // Offers the current filters show, for "Show N offers".
   count: number
 }
 
-// Phone (§4.6): FilterPanel in a bottom sheet. Filters apply as they change, so the list
-// behind is always current; [Show N offers] just closes. Loaded on first open (OffersPage).
-export function FilterSheet({ open, onClose, filters, onChange, sources, count }: Props) {
+// FilterPanel in a sheet (§4.6): at the bottom on phones, centred above. Filters apply as they
+// change, so the list behind is always current; [Show N offers] just closes. Loaded on first
+// open (OffersPage).
+export function FilterSheet({ open, onClose, filters, onChange, sources, withSearch, count }: Props) {
   const { t } = useI18n()
   return (
     <Sheet
@@ -24,7 +26,7 @@ export function FilterSheet({ open, onClose, filters, onChange, sources, count }
       title={t.filters.label}
       footer={
         <>
-          {/* Everything in the sheet back to its default; the window is in the toolbar. */}
+          {/* Everything in the sheet back to its default. */}
           <Button variant="secondary" onClick={() => onChange({ ...clearFilters(filters), sort: DEFAULT_FILTERS.sort })}>
             {t.filters.reset}
           </Button>
@@ -32,7 +34,7 @@ export function FilterSheet({ open, onClose, filters, onChange, sources, count }
         </>
       }
     >
-      <FilterPanel layout="sheet" filters={filters} onChange={onChange} sources={sources} />
+      <FilterPanel filters={filters} onChange={onChange} sources={sources} withSearch={withSearch} />
     </Sheet>
   )
 }

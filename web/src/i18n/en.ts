@@ -1,11 +1,11 @@
 import type { SortKey } from '../lib/format'
-import type { PublishedWindow } from '../lib/prefs'
+import type { PublishedWindow, View } from '../lib/prefs'
 import type { SalaryPeriod } from '../lib/salary'
 import type { CategoryKey, PenaltyKey, ScoreBand } from '../lib/score'
 import type { SourceErrorKind, SourceStatKey } from '../lib/sources'
 import type { StatusGroupKey } from '../lib/status'
 import type { Status } from '../lib/types'
-import { enPlural, formatNumber } from './intl'
+import { enPlural, formatNumber, fullStop } from './intl'
 
 // English UI copy, the source of truth for Messages: pl.ts must provide every key.
 // Voice (§2.1): numbers first, second person, never "Error:" plus raw text.
@@ -30,14 +30,10 @@ const statusGroups: Record<StatusGroupKey, string> = {
   closed: 'Closed',
 }
 
-// Segment labels in the toolbar (§4.5): short enough for five beside the Filters button.
-const windows: Record<PublishedWindow, string> = {
-  new: 'New',
-  '24h': '24 h',
-  '3d': '3 days',
-  '7d': '7 days',
-  any: 'Any time',
-}
+const windows: Record<PublishedWindow, string> = { any: 'Any time', '24h': '24 h', '3d': '3 days', '7d': '7 days' }
+
+// The tabs over the list.
+const views: Record<View, string> = { new: 'New', cv: 'CVs', sent: 'Applied', all: 'All' }
 
 const sort: Record<SortKey, string> = { score: 'Best match', newest: 'Newest', salary: 'Highest salary' }
 
@@ -91,7 +87,6 @@ export const en = {
     loading: 'Loading…',
     tryAgain: 'Try again',
     technicalDetails: 'Technical details',
-    newCount: (n: number) => `${formatNumber(n, 'en')} new`,
     // Kit defaults: the sheet's close button, the toast's dismiss button and its actions.
     close: 'Close',
     dismiss: 'Dismiss',
@@ -163,7 +158,7 @@ export const en = {
     signIn: 'Sign in',
     badge: 'Private beta',
     title: 'QA jobs, scored for you.',
-    lead: 'Twice a day, around 11:00 and 18:00, JOffers checks Polish and international job boards, scores each offer 0–100 against your profile and shows why.',
+    lead: 'All day on workdays, and every day around 11:00 and 18:00, JOffers checks Polish and international job boards. It scores each offer 0–100 against your profile and shows why.',
     tryDemo: 'Try the live demo',
     demoNote: 'Sample data, no sign-up.',
     preview: 'Preview of the JOffers offer list',
@@ -174,8 +169,8 @@ export const en = {
         body: 'Every offer gets 0–100 against your profile, with a breakdown of where each point came from.',
       },
       daily: {
-        title: 'New offers at 11:00 and 18:00',
-        body: 'Two fetches a day, late morning and late afternoon. Open JOffers and start with what’s new since the last one.',
+        title: 'New offers through the day',
+        body: 'On workdays JOffers looks for new offers every half hour, from morning to evening. Every day around 11:00 and 18:00 it checks all the boards. Open it and start with what’s new.',
       },
       track: {
         title: 'Track every application',
@@ -194,7 +189,7 @@ export const en = {
     privacy: {
       heading: 'Private by design',
       line: 'No passwords. No ads. No analytics.',
-      body: 'You sign in with a one-time link. JOffers keeps your email address and the statuses and notes you save.',
+      body: 'You sign in with a one-time link. JOffers keeps your email address, the statuses and notes you save, the CVs made for offers, how each offer compares with your CV, and why you skipped one.',
       link: 'Read the privacy policy',
     },
     footer: {
@@ -230,6 +225,7 @@ export const en = {
       email: 'Your email address, to sign you in. Sign-in links and codes are sent to it.',
       tracking:
         'What you record about offers: application status, the rate you quoted, the notice period you gave, and the date you first marked an offer as applied.',
+      cv: 'CVs made for offers (with the data from your CV), the comparison of an offer with your CV, and why you skipped an offer.',
       logs: 'Technical logs kept by the services listed below, such as IP addresses and request times.',
       offers: 'The offers themselves come from public job boards and are not data about you.',
     },
@@ -295,8 +291,13 @@ export const en = {
     showAll: 'Show all offers',
     emptyNew: 'No new offers in the last 24 hours',
     // Warsaw time, when the scheduled fetch runs.
-    nextFetch: (today: boolean, time: string) => `Next fetch ${today ? 'today' : 'tomorrow'} around ${time}`,
+    nextFetch: (today: boolean, time: string) => `Next full fetch ${today ? 'today' : 'tomorrow'} around ${time}`,
     showRecent: 'Show last 3 days',
+    emptyCv: 'No CVs waiting',
+    emptyCvHint: 'Open an offer and ask for a CV. It shows up here until you apply.',
+    emptySent: 'No applications yet',
+    emptySentHint: 'Offers you mark as applied show up here.',
+    showNew: 'Show new offers',
     // Sentence case; the badge draws it in capitals (§2.4).
     newBadge: 'New',
     // Hybrid or office, but the offer says full remote is possible (Offer.remote_hint).
@@ -310,9 +311,9 @@ export const en = {
     // A run whose finish time can't be read.
     summaryUndated: (n: number) => `${formatNumber(n, 'en')} new`,
     noFetch: 'No fetch yet',
-    reviewed: (done: number, total: number) => `Reviewed ${formatNumber(done, 'en')} of ${formatNumber(total, 'en')}`,
     refresh: 'Refresh offers',
   },
+  views: { label: 'View', names: views },
   filters: {
     label: 'Filters',
     published: 'Published',
@@ -341,23 +342,69 @@ export const en = {
     work: 'Work mode',
     works: { remote: 'Remote', maybe: 'Potentially remote', all: 'Remote + potentially remote' },
   },
-  // Desktop, while no offer is open (§4.7).
-  summary: {
-    heading: 'Summary',
-    newTitle: 'New in the last 24 hours',
-    toReview: (n: number) => `${formatNumber(n, 'en')} still to review`,
-    allReviewed: 'All reviewed',
-    bestTitle: 'Best new match',
-    openBest: 'Open best match',
-    noBest: 'Nothing new to open',
-    progressTitle: 'In progress',
-    progressDetail: (preparing: number, active: number) =>
-      `${formatNumber(preparing, 'en')} preparing · ${formatNumber(active, 'en')} active`,
-    sourcesTitle: 'Sources OK',
-    sourcesValue: (ok: number, total: number) => `${formatNumber(ok, 'en')}/${formatNumber(total, 'en')}`,
-    viewSources: 'View sources',
+  // What to do now, on desktop while no offer is open (features/offers/NextSteps.tsx).
+  next: {
+    heading: 'Next steps',
+    toReview: (n: number) => `${formatNumber(n, 'en')} new ${offerWord(n)} to review`,
+    nothingNew: 'No new offers to review',
+    start: 'Start with the best match',
+    cvReady: (n: number) => `${formatNumber(n, 'en')} ${enPlural(n, 'CV', 'CVs')} ready to send`,
+    showCvs: 'Show the CVs',
+    sent: (n: number) => `${formatNumber(n, 'en')} ${enPlural(n, 'application', 'applications')} sent`,
+    answered: (answered: number, quiet: number) =>
+      `${formatNumber(answered, 'en')} answered${quiet > 0 ? ` · ${formatNumber(quiet, 'en')} quiet for over a week` : ''}`,
+    showSent: 'Show applications',
   },
-  // Keyboard triage on desktop (§4.7): the dialog behind ?, and the hints under the summary.
+  // How the offer fits the CV (lib/fit.ts).
+  fit: {
+    verdicts: { strong: 'Good fit', medium: 'Partial fit', weak: 'Weak fit' },
+    met: (met: number, total: number) => `You meet ${met} of ${total} requirements`,
+    // Under "7/8" on the list, where the words around it are hidden.
+    metShort: 'requirements',
+    scoreShort: 'points',
+    covered: { yes: 'Met', partial: 'Partly met', no: 'Missing' },
+    core: 'must-have',
+    nice: (list: string) => `Nice to have for this offer: ${list}`,
+    sameAs: (offer: string) => `Looks like one you already applied to: ${offer}`,
+    against: 'Check before applying',
+    reasons: {
+      language: 'Needs another language',
+      office: 'Days in the office',
+      hybrid: 'Hybrid',
+      country: 'Only for people living elsewhere',
+      rate: 'Rate below your minimum',
+    },
+  },
+  cv: {
+    heading: 'CV for this offer',
+    hint: 'Built only from facts you confirmed. It takes a few minutes, and an e-mail says when it is ready.',
+    make: 'Make a CV',
+    requested: 'In the queue. You get an e-mail when the PDF is ready; it waits if the computer that makes it is off.',
+    ready: 'Ready to send',
+    // It has sentences written for this offer; the notes under the button list them.
+    readFirst: 'Ready. Read the new sentences below before you send it.',
+    save: 'Save the PDF',
+    again: 'Make it again',
+    failed: "The CV couldn't be made.",
+    // A CV that is ready, after a later try to make it again failed.
+    againFailed: (reason: string) => `Making it again failed: ${fullStop(reason)} This is the earlier CV.`,
+    loadFailed: "Couldn't load the CV. Check your connection.",
+    notes: 'What changed in it',
+    // On the offer's row in the list.
+    states: { ready: 'CV ready', requested: 'CV in the queue', failed: 'CV failed' },
+    count: (ready: number, waiting: number, failed: number) =>
+      `${formatNumber(ready, 'en')} ready · ${formatNumber(waiting, 'en')} in the queue${failed > 0 ? ` · ${formatNumber(failed, 'en')} failed` : ''}`,
+  },
+  message: {
+    heading: 'Message to the recruiter',
+    copy: 'Copy',
+    copied: 'Message copied',
+    copyFailed: "Couldn't copy. Select the text instead.",
+    // Names in the draft that the owner's facts don't have (Analysis.messageCheck).
+    check: (names: string) => `Check before sending. Your facts don't mention: ${names}.`,
+  },
+  outcome: { question: 'Any answer?', applied: (ago: string) => `Applied ${ago}`, interview: 'Interview', rejected: 'Rejected' },
+  // Keyboard triage on desktop (§4.7): the dialog behind ?, and the hints beside the list.
   shortcuts: {
     title: 'Keyboard shortcuts',
     toggle: 'Use keyboard shortcuts',
@@ -371,12 +418,11 @@ export const en = {
     dismiss: 'Not for me',
     search: 'Search',
     help: 'Show this list',
-    // Under the summary: short labels after each key, then a way to the full list.
+    // Short labels after each key, then a way to the full list.
     hintsLabel: 'Keyboard shortcuts',
     hintNext: 'next / previous',
     hintOriginal: 'open offer',
-    hintInterested: 'interested',
-    hintSearch: 'search',
+    hintDismiss: 'not for me',
     hintAll: 'All shortcuts',
     off: 'Keyboard shortcuts are off.',
   },
@@ -403,11 +449,12 @@ export const en = {
     openOffer: 'Open offer',
     newTab: '(opens in a new tab)',
     status: 'Status',
-    interested: 'Mark as interested',
+    // On the button; screen readers get the whole phrase.
+    applied: 'Applied',
+    markApplied: 'Mark as applied',
     // Sets DISMISSED and moves on to the next offer (§4.9's one exception); key x.
     dismiss: 'Not for me',
-    // The match card (§4.8).
-    why: (score: number) => `Why ${score}?`,
+    // The score, folded away under the offer.
     scoresToday: 'Scores updated today',
     scoresYesterday: 'Scores updated yesterday',
     scoresOn: (date: string) => `Scores updated ${date}`,
@@ -442,7 +489,7 @@ export const en = {
     bands,
     rows,
     penalties,
-    ring: (score: number, band: string) => `Match ${score} of 100, ${band}`,
+    heading: (score: number, max: number) => `Score ${score} / ${max}`,
     breakdown: 'Score breakdown',
     // `points` arrives signed and formatted ("+20").
     points: (points: string, max: number) => `${points} / ${max}`,
@@ -476,6 +523,11 @@ export const en = {
     companySkipped: (name: string) => `Skipped ${name}`,
     reasonFailed: "Couldn't save the reason",
     companyFailed: "Couldn't save the decision about that company",
+    cvRequested: 'CV in the queue. You get an e-mail when it is ready.',
+    cvFailed: "Couldn't ask for the CV",
+    // An e-mail's link to an offer that has expired since.
+    offerGone: 'This offer is no longer in the list.',
+    offerGoneUnsaved: 'This offer is no longer in the list, so nothing was saved.',
   },
   time: {
     justNow: 'just now',

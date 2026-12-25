@@ -1,0 +1,97 @@
+/* FitCard: the requirements ticked off against the CV, reasons to skip on top. */
+.fit {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fit__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-bold);
+}
+
+.fit__against {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 4px solid var(--danger);
+  background: var(--danger-tint);
+}
+
+.fit__against-icon {
+  flex: none;
+  color: var(--danger);
+}
+
+.fit__reasons {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.fit__reasons strong {
+  font-weight: var(--fw-semibold);
+}
+
+.fit__reasons strong::first-letter {
+  text-transform: uppercase;
+}
+
+.fit__phrase {
+  display: block;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.fit__list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.fit__item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* 16 px icon on a 22 px line. */
+.fit__icon {
+  margin-block-start: 3px;
+  color: var(--fg-muted);
+}
+
+.fit__item--yes .fit__icon {
+  color: var(--success);
+}
+
+.fit__item--partial .fit__icon {
+  color: var(--warning);
+}
+
+.fit__item--no {
+  font-weight: var(--fw-semibold);
+}
+
+.fit__item--no .fit__icon {
+  color: var(--danger);
+}
+
+.fit__core,
+.fit__nice,
+.fit__same {
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-sm);
+}
+
+@media (forced-colors: active) {
+  .fit__against {
+    border-color: CanvasText;
+  }
+}

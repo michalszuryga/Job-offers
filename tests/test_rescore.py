@@ -110,6 +110,16 @@ def test_row_to_job_lets_inference_override_the_stored_remote_flag():
     assert row_to_job({"title": "QA", "description": "QA role", "remote": 1}).remote is True
 
 
+def test_a_config_change_leaves_an_office_offer_hidden_when_its_text_mentions_remote_work(tmp_path):
+    cfg = load_config()
+    office = _job(description="Manual QA. Two days of remote work a month.")
+    office.location, office.remote = "Warsaw, Poland", False
+    store = _store(tmp_path, score_job(office, cfg))
+    assert office.reject_reason == "Remote-only preference"
+    assert rescore(store, cfg, {"score_config_signature": "old"}, [], today=TODAY) is True
+    assert [row["reject_reason"] for row in store.list_all()] == ["Remote-only preference"]
+
+
 def test_rescore_keeps_tracking_fields(tmp_path):
     job = score_job(_job(), load_config(), now=datetime.now(timezone.utc) - timedelta(days=9))
     store = _store(tmp_path, job)
@@ -126,18 +136,15 @@ def test_rescore_rewrites_a_stored_impossible_salary_period(tmp_path):
     # rate the employer filed as monthly). The daily fetch's forced rescore
     # must fix them in place: the corrected period goes back to the DB and
     # the estimate/bonus are computed from it.
-    import sqlite3
-
     cfg = load_config()
     wrong = _job(url="https://justjoin.it/job-offer/jellylabs-tech-senior-qa-engineer-warszawa-testing")
     # A different title: two identical title + company rows would be one offer (hide_duplicates).
     hourly_as_monthly = _job(title="QA Engineer B2B", url="https://justjoin.it/job-offer/b2b-rate-filed-as-month")
     store = _store(tmp_path, score_job(wrong, cfg), score_job(hourly_as_monthly, cfg))
-    with sqlite3.connect(tmp_path / "jobs.db") as conn:  # simulate rows written before the fix
-        conn.execute("UPDATE jobs SET salary_min=85, salary_max=90, salary_currency='PLN', salary_period='month' "
-                     "WHERE url LIKE '%jellylabs%'")
-        conn.execute("UPDATE jobs SET salary_min=110, salary_max=140, salary_currency='PLN', salary_period='month' "
-                     "WHERE url LIKE '%filed-as-month%'")
+    with store._connect() as conn:  # simulate rows written before the fix
+        for low, high, url in ((85, 90, "%jellylabs%"), (110, 140, "%filed-as-month%")):
+            store._exec(conn, "UPDATE jobs SET salary_min=?, salary_max=?, salary_currency='PLN', salary_period='month' "
+                              "WHERE url LIKE ?", (low, high, url))
 
     assert rescore(store, cfg, store.get_all_meta(), store.list(0), today=TODAY, force=True) is True
 
@@ -146,9 +153,9 @@ def test_rescore_rewrites_a_stored_impossible_salary_period(tmp_path):
     assert (jelly["salary_min"], jelly["salary_max"], jelly["salary_period"]) == (85, 90, "hour")
     assert b2b["salary_period"] == "hour"
     jelly_breakdown, b2b_breakdown = json.loads(jelly["score_breakdown"]), json.loads(b2b["score_breakdown"])
-    assert jelly_breakdown["salary_assessment"]["estimated_monthly_pln"] == 85 * 160
-    assert jelly_breakdown["salary_bonus"] == 0  # 13 600 PLN/month is under the 15 000 threshold
-    assert b2b_breakdown["salary_assessment"]["estimated_monthly_pln"] == 110 * 160
+    assert jelly_breakdown["salary_assessment"]["estimated_monthly_pln"] == 85 * 168
+    assert jelly_breakdown["salary_bonus"] == 0  # 14 280 PLN/month is under the 15 000 threshold
+    assert b2b_breakdown["salary_assessment"]["estimated_monthly_pln"] == 110 * 168
     assert b2b_breakdown["salary_bonus"] == cfg["scoring"]["salary_bonus"]["points"]
 
 
@@ -178,6 +185,12 @@ def test_rescore_keeps_one_visible_copy_per_title_and_company():
     # The copy you applied to stays, and so does nothing else; an acted-on copy is never hidden.
     assert [c.url for c in kept] == ["https://board.test/gdansk"]
     assert {c.reject_reason for c in copies if c.rejected} == {"Duplicate"}
+
+    # So does a copy with a CV, even next to a better one nobody touched.
+    pair = [job("lodz", score=90), job("opole", "CzyJestEldorado", 30)]
+    rows = [{"external_id": c.external_id, "application_status": "TO_REVIEW"} for c in pair]
+    rows[1]["cv_state"] = "ready"
+    assert [c.url for c in hide_duplicates(pair, rows) if not c.rejected] == ["https://board.test/opole"]
 
     fresh = [job("a", score=40), job("b", score=55), job("c", "CzyJestEldorado", 90)]
     rows = [{"external_id": c.external_id, "application_status": "TO_REVIEW"} for c in fresh]

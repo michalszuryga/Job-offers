@@ -5,8 +5,9 @@ import { trackingQueueOf, useDataSource } from '../../lib/dataSource'
 import type { Offer, Status } from '../../lib/types'
 import type { Tracking } from '../../lib/writeQueue'
 
-// The list's offers (useDashboard): changed optimistically, read back when a write settles.
-export type UpdateOffer = (id: string, change: (offer: Offer) => Offer) => void
+// The list's offers (useDashboard): changed optimistically, read back when a write settles. With
+// `write`, the save behind the change, no refresh undoes it until that settles.
+export type UpdateOffer = (id: string, change: (offer: Offer) => Offer, write?: Promise<unknown>) => void
 export type GetOffer = (id: string) => Offer | null
 
 export interface Notes {
@@ -18,7 +19,7 @@ export interface Notes {
 // only while nothing newer was asked for. Module-wide: an Undo can outlive the details.
 const requested = new Map<string, Status>()
 
-const trackingOf = (offer: Offer): Tracking => ({
+export const trackingOf = (offer: Offer): Tracking => ({
   status: offer.application_status ?? 'TO_REVIEW',
   rate: offer.applied_rate ?? '',
   notice: offer.notice_period ?? '',
@@ -45,15 +46,18 @@ export function useTracking(getOffer: GetOffer, updateOffer: UpdateOffer) {
         const previous = confirmed.status
         if (to === previous) return
         requested.set(id, to)
-        updateOffer(id, (o) => ({ ...o, application_status: to }))
+        const write = queue.enqueue(id, { status: to }, confirmed)
+        // Like save_offer_tracking: the first time it is marked as applied counts.
+        const appliedAt = to === 'APPLIED' ? (offer.applied_at ?? new Date().toISOString()) : offer.applied_at
+        updateOffer(id, (o) => ({ ...o, application_status: to, applied_at: appliedAt }), write)
         toast.show({
           message: t.toast.status(t.status[to]),
           ...(undoable ? { actionLabel: t.common.undo, onAction: () => change(previous, false) } : {}),
         })
-        queue.enqueue(id, { status: to }, confirmed).catch(() => {
+        write.catch(() => {
           if (requested.get(id) !== to) return
           requested.set(id, previous)
-          updateOffer(id, (o) => (o.application_status === to ? { ...o, application_status: previous } : o))
+          updateOffer(id, (o) => (o.application_status === to ? { ...o, application_status: previous, applied_at: offer.applied_at } : o))
           toast.show({ message: t.toast.statusFailed, actionLabel: t.common.retry, onAction: () => change(to, undoable) })
         })
       }

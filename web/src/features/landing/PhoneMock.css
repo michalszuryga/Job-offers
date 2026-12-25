@@ -12,41 +12,30 @@
 }
 
 .phone-mock__device {
-  inline-size: min(100%, 420px);
-  /* A plain frame: one line in ink, no shadow (visual refresh). */
+  inline-size: min(100%, 400px);
   padding: 8px;
-  border: 1.5px solid var(--fg);
   border-radius: 44px;
-  background: var(--surface);
+  background: var(--device);
 }
 
 .phone-mock__screen {
   overflow: hidden;
   padding-block-end: var(--space-4);
-  border-radius: 35px;
-  background: var(--canvas);
+  border-radius: 36px;
+  background: var(--surface);
 }
 
-/* The speaker slot over the app bar. */
-.phone-mock__screen::before {
-  content: '';
-  display: block;
-  inline-size: 72px;
-  block-size: 6px;
-  margin: 12px auto 0;
-  border-radius: var(--radius-full);
-  background: var(--line);
-}
-
+/* The app's two bars, one yellow band from the top of the screen. */
 .phone-mock__bar {
+  --mark-bg: transparent;
+  --mark-ink: var(--on-bar);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  block-size: 48px;
-  margin-block-start: 6px;
-  padding-inline: var(--space-4);
-  border-block-end: 1px solid var(--line);
-  background: var(--canvas);
+  block-size: 60px;
+  padding: 14px var(--space-5) 0 14px;
+  background: var(--bar);
+  color: var(--on-bar);
 }
 
 .phone-mock__avatar {
@@ -55,43 +44,43 @@
   inline-size: 30px;
   block-size: 30px;
   border-radius: var(--radius-full);
-  background: var(--brand-tint);
-  color: var(--brand-ink);
+  background: var(--on-bar);
+  color: var(--bar);
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
 }
 
-.phone-mock__batch {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-3);
-}
-
-.phone-mock__summary {
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
+.phone-mock__tabs {
+  display: flex;
+  gap: var(--space-5);
+  margin-block-start: -1px;
+  padding-inline: var(--space-5);
+  background: var(--bar);
+  color: var(--on-bar-muted);
+  font-size: var(--fs-body);
   font-weight: var(--fw-semibold);
 }
 
-.phone-mock__progress {
-  display: block;
-  block-size: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
+.phone-mock__tab {
+  padding-block: 9px 7px;
+  border-block-end: 3px solid transparent;
 }
 
-.phone-mock__progress-fill {
-  display: block;
-  inline-size: 33%;
-  block-size: 100%;
-  border-radius: inherit;
-  background: var(--brand);
+.phone-mock__tab--on {
+  border-block-end-color: currentColor;
+  color: var(--on-bar);
+}
+
+.phone-mock__summary {
+  padding: var(--space-3) var(--space-5);
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
 }
 
 .phone-mock__list {
+  --gutter: var(--space-5);
   display: grid;
-  padding: 0 var(--space-2);
   border-block-start: 1px solid var(--line);
   list-style: none;
 }

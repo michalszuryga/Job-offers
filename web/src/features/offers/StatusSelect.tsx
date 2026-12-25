@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from 'react'
+import { useMemo } from 'react'
 import { Select, type SelectGroup } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { isStatus, STATUS_GROUPS } from '../../lib/status'
@@ -8,12 +8,11 @@ interface Props {
   status: Status | null
   onChange: (status: Status) => void
   className?: string
-  ref?: Ref<HTMLSelectElement>
 }
 
 // The offer's status, written as soon as it is picked (§4.9): no Save. Labelled "Status" for
-// screen readers; where it sits (the details header, the phone action bar) says the rest.
-export function StatusSelect({ status, onChange, className, ref }: Props) {
+// screen readers; the heading beside it says the rest.
+export function StatusSelect({ status, onChange, className }: Props) {
   const { t } = useI18n()
   const options = useMemo<SelectGroup[]>(
     () =>
@@ -25,7 +24,6 @@ export function StatusSelect({ status, onChange, className, ref }: Props) {
   )
   return (
     <Select
-      ref={ref}
       label={t.details.status}
       hideLabel
       className={className}

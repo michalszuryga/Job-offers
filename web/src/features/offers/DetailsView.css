@@ -41,30 +41,30 @@
   }
 }
 
-/* Desktop: the sticky right pane. --pane-top comes from OffersPage.css. No action bar; a
-   toast sits at the bottom right of the window, over the pane's lower end. */
+/* Desktop: the right pane under the bar, ruled off from the list by the list's own edge
+   (OffersPage.css). No action bar; a toast sits at the bottom right of the window, over the
+   pane's lower end. */
 .details--pane {
-  --details-pad: var(--space-6);
+  --details-pad: var(--space-8);
   position: sticky;
-  inset-block-start: var(--pane-top);
-  block-size: calc(100dvh - var(--pane-top) - var(--space-4));
+  inset-block-start: var(--appbar-h);
+  block-size: calc(100dvh - var(--appbar-h));
   scroll-padding-block-end: calc(var(--toast-h, 0px) + var(--space-4));
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
 }
 
 .details__body {
   /* Fills the view, so a short offer still puts the action bar at the bottom. */
   flex: 1 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-6);
   padding: var(--space-5) var(--details-pad) var(--space-8);
 }
 
-/* Calm sections separated by rules rather than boxes (visual refresh). */
-.details__body > :is(.match, .tracking, .description) {
-  padding-block-start: var(--space-6);
+/* Sections are ruled off rather than boxed. */
+.details__body > section {
+  padding-block-start: var(--space-5);
   border-block-start: 1px solid var(--line);
 }
 
@@ -80,6 +80,7 @@
   font-weight: var(--fw-h2);
   letter-spacing: var(--ls-h2);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* Focused by script on open, never by Tab: no ring around a heading. */
@@ -87,32 +88,34 @@
   outline: none;
 }
 
+/* One run of text with dots between, wrapping anywhere it needs to. */
 .details__facts {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin-block-end: var(--space-1);
   color: var(--fg-muted);
   font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  font-weight: var(--fw-sm);
+  line-height: 20px;
 }
 
 .details__fact {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+  display: inline;
   overflow-wrap: anywhere;
 }
 
-.details__fact-icon {
-  flex: none;
+.details__fact:not(:last-child)::after {
+  content: ' · ' / '';
 }
 
-@media (forced-colors: active) {
-  .details--pane {
-    border-color: CanvasText;
-  }
+.details__company {
+  color: var(--fg);
+  font-weight: var(--fw-semibold);
+}
+
+.details__remote-hint {
+  font-size: var(--fs-sm);
+  line-height: 20px;
+}
+
+.details__remote-hint strong {
+  color: var(--warning);
+  font-weight: var(--fw-semibold);
 }

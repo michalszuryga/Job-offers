@@ -89,12 +89,12 @@ def test_job_construction_normalizes_and_the_estimate_and_bonus_follow():
 
     jellylabs = job(85, 90)
     assert jellylabs.salary_period == "hour"
-    assert monthly_salary_pln(jellylabs, salary_cfg) == 85 * 160
+    assert monthly_salary_pln(jellylabs, salary_cfg) == 85 * 168
     below = score_job(jellylabs, cfg).score_breakdown
-    assert (below["salary_assessment"]["estimated_monthly_pln"], below["salary_bonus"]) == (13600, 0)
+    assert (below["salary_assessment"]["estimated_monthly_pln"], below["salary_bonus"]) == (14280, 0)
     # 110 PLN "/month" used to be estimated at 110 PLN; as 110 PLN/h it clears the threshold.
     above = score_job(job(110, 140), cfg).score_breakdown
-    assert (above["salary_assessment"]["estimated_monthly_pln"], above["salary_bonus"]) == (17600, salary_cfg["points"])
+    assert (above["salary_assessment"]["estimated_monthly_pln"], above["salary_bonus"]) == (18480, salary_cfg["points"])
 
 
 def test_score_job_normalizes_fields_assigned_after_construction():

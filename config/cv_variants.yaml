@@ -1,7 +1,7 @@
 # Ready-made CV variants (week 4 of the plan): built once by
 #   python -m job_finder.cli cv-variants
 # from ../CV/cv.html with the same no-invention check as tailor-cv, saved as
-# ../CV/variants/<key>.pdf. Each summary e-mail names the variant to send with every
+# ../CV/variants/<key>/. Each summary e-mail names the variant to send with every
 # offer: the one whose tags the offer matched most (title words count double).
 # Tags use profile.yaml's vocabulary. The first variant is the default.
 variants:
@@ -17,7 +17,7 @@ variants:
     label: Automation (Playwright/TS)
     focus: >-
       QA Engineer who combines manual and API testing with automation (headline "QA Engineer
-      (manual, API, Playwright/Cypress)", not "QA Automation Engineer"): end-to-end tests with
+      (manual, API, Playwright, Cypress)", not "QA Automation Engineer"): end-to-end tests with
       Playwright and TypeScript, also Cypress/JavaScript, tests in GitHub Actions, AI-assisted testing.
     tags: [playwright, typescript, cypress, javascript, ci/cd, github, git, automation, sdet,
            test automation, claude code, claude cli, github copilot, ai-assisted testing]

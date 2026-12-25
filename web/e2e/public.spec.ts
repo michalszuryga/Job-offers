@@ -210,11 +210,22 @@ test('the demo makes no request to Supabase, even while used', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Account' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
 
+  // Nothing here makes CVs, so there is no list of them.
+  const views = page.getByRole('group', { name: 'View' }).getByRole('radio')
+  await expect(views).toHaveCount(3)
+  for (const [index, name] of ['New 3', 'Applied', 'All'].entries()) {
+    await expect(views.nth(index)).toHaveAccessibleName(name)
+  }
+
   // Open the best new offer, change its status, and Undo: all of it in memory.
   await page.locator('.offer').first().click()
   const details = page.getByRole('complementary', { name: 'Offer details' })
   await expect(details.getByRole('heading', { level: 2, name: 'Senior QA Engineer' })).toBeVisible()
+  // An analysed offer: its points are folded away, but they still add up.
+  await expect(details.getByText('Score 92 / 100')).toBeVisible()
   await expect(details.getByText('Total 92 / 100')).toBeAttached()
+  await expect(details.getByRole('heading', { name: /^You meet 4 of 5 requirements/ })).toBeVisible()
+  await expect(details.getByRole('heading', { name: 'CV for this offer' })).toHaveCount(0)
   await details.getByLabel('Status').selectOption('APPLIED')
   await expect(page.locator('.ui-toast')).toContainText('Status: Applied')
   await page.locator('.ui-toast').getByRole('button', { name: 'Undo' }).click()
@@ -269,8 +280,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('sign-in: idle, expired link, sent with the code field, private beta', async ({ page }, testInfo) => {
       const shot = shooter(page, testInfo.project.name)
       await mockSupabase(page)
-      await page.goto('./')
-      await page.getByLabel('Email').waitFor()
+      await gotoLanding(page)
       await shot('signin-idle')
 
       // A fresh document: a hash-only goto would not reload the app.
@@ -287,7 +297,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await page.unrouteAll()
       await mockSupabase(page, { otp: 'signupsDisabled' })
-      await page.goto('./')
+      await gotoLanding(page)
       await page.getByLabel('Email').fill('stranger@example.com')
       await page.getByRole('button', { name: 'Send sign-in link' }).click()
       await page.getByText('JOffers is in private beta.').waitFor()

@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n'
 import { useOfferParam } from '../../lib/router'
 import { Button, Logo } from '../ui'
 import { AccountMenu } from './AccountMenu'
+import { setAppBarSlot } from './appBarSlot'
 import './AppBar.css'
 
 export interface Account {
@@ -43,8 +44,9 @@ export function AppBar({ account }: { account: Account | null }) {
           window.scrollTo({ top: 0 })
         }}
       >
-        <Logo />
+        <Logo size={28} />
       </Link>
+      <div ref={setAppBarSlot} className="app-bar__slot" />
       {account ? (
         <AccountMenu email={account.email} onSignOut={account.onSignOut} />
       ) : (

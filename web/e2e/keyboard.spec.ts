@@ -43,7 +43,7 @@ test('j and k walk the list, and back after j, j lands on the list', async ({ pa
   await page.goBack()
   await expect(details(page)).toHaveCount(0)
   await expect(page).not.toHaveURL(/[?&]offer=/)
-  await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Next steps' })).toBeVisible()
 })
 
 test('Enter opens the focused card and Esc closes it', async ({ page }) => {
