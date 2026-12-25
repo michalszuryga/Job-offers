@@ -18,7 +18,7 @@ const MIXED = [
       ['3+ years in software testing', 'yes', true], ['Postman', 'yes', true], ['SQL', 'yes'], ['English B2+', 'yes'],
       ['Contract tests', 'partial'], ['JMeter', 'no', true],
     ], { nice: ['healthcare'], same_as: 'QA Analyst — Tundra', message: 'Hello, I test REST APIs in Postman every day.',
-      message_check: ['Selenium'], cv_error: 'Timed out.' }),
+      cv_error: 'Timed out.' }),
   }),
   offer('medium', 'Manual Tester with SQL', 'Tundra', 64, 6, {
     cv_state: 'failed', ...analysed('medium', [['SQL', 'yes', true], ['SOAP', 'partial'], ['JMeter', 'no']], { cv_error: 'Timed out.' }),

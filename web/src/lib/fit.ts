@@ -36,8 +36,6 @@ export interface Analysis {
   sameAs: string
   // A draft for the recruiter.
   message: string
-  // Names the draft mentions but the owner's facts don't, to check before sending.
-  messageCheck: string[]
   cvError: string
 }
 
@@ -100,7 +98,6 @@ export function parseAnalysis(raw: unknown): Analysis | null {
     nice: texts(found.nice),
     sameAs: text(found.same_as),
     message: text(found.message),
-    messageCheck: texts(found.message_check),
     cvError: text(found.cv_error),
   }
 }

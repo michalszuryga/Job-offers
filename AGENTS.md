@@ -46,9 +46,10 @@ EU-institution contractors) and a public portfolio piece; long term it may becom
 - New ATS companies found by `discover-ats` wait for the owner's approval (Monday e-mail links).
 - CV tailoring runs locally through the `claude -p` CLI (owner's subscription, no paid API). Other agents can't
   run it; don't replace it with a paid API without asking.
-- The model proposes, the code decides: a tailored CV may only say what `facts.yaml` and the base CV show
-  (`job_finder/cv_plan.py`). `tests/cv_claims.yaml` holds false claims about made-up testers that it must keep
-  refusing: loosen the check only while they all stay out, and add the ones you find.
+- The model picks, the code writes: every sentence of a tailored CV and of a draft message to a recruiter is the owner's own,
+  from `cv.html` or `sentences.yaml`, word for word (`job_finder/cv_plan.py`). Never let text written by a model into either,
+  however well it is checked: rules that judged such sentences kept letting false ones through.
+- A sentence goes into `sentences.yaml` only after the owner has read that very sentence and approved it.
 - Applications are never sent automatically.
 
 ## Operations to remember

@@ -2,7 +2,7 @@ import { ChevronRight, Download, FileText, RotateCw } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Icon } from '../../components/ui'
 import { useI18n } from '../../i18n'
-import { hasNewSentences, parseNotes, savePdf } from '../../lib/cvFile'
+import { parseNotes, savePdf } from '../../lib/cvFile'
 import { useDataSource } from '../../lib/dataSource'
 import { cvStateOf } from '../../lib/format'
 import type { Offer, OfferCv } from '../../lib/types'
@@ -120,7 +120,7 @@ export function CvCard({ offer, version, error, onRequest }: Props) {
             <Button variant="signal" icon={Download} loading={!ready} onClick={() => ready && void savePdf(ready)}>
               {t.cv.save}
             </Button>
-            {read && <p className="cv__hint">{hasNewSentences(notes) ? t.cv.readFirst : t.cv.ready}</p>}
+            {read && <p className="cv__hint">{t.cv.ready}</p>}
           </div>
           {error && <p className="cv__hint">{t.cv.againFailed(error)}</p>}
           {notes.length > 0 && (

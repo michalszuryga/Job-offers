@@ -1,11 +1,11 @@
-import { Copy, TriangleAlert } from 'lucide-react'
-import { Button, Icon, useToast } from '../../components/ui'
+import { Copy } from 'lucide-react'
+import { Button, useToast } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import './MessageCard.css'
 
-// The draft written with the analysis, to paste into the form or a chat. In the offer's language.
-// `check`: names in it that the owner's facts don't have, so maybe not true.
-export function MessageCard({ text, check }: { text: string; check: readonly string[] }) {
+// The draft that came with the analysis, to paste into the form or a chat: the owner's approved sentences
+// in the offer's language.
+export function MessageCard({ text }: { text: string }) {
   const { t } = useI18n()
   const toast = useToast()
   const copy = () =>
@@ -21,12 +21,6 @@ export function MessageCard({ text, check }: { text: string; check: readonly str
           {t.message.copy}
         </Button>
       </div>
-      {check.length > 0 && (
-        <p className="message__check">
-          <Icon icon={TriangleAlert} className="message__check-icon" />
-          {t.message.check(check.join(', '))}
-        </p>
-      )}
       <p className="message__text">{text}</p>
     </section>
   )

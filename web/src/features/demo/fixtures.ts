@@ -303,7 +303,6 @@ function analysisOf({ fit }: Sample): Analysis | null {
     nice: [],
     sameAs: '',
     message: fit.message ?? '',
-    messageCheck: [],
     cvError: '',
   }
 }

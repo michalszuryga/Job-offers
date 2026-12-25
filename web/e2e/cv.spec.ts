@@ -196,16 +196,6 @@ test.describe('signed in', () => {
     expect(await readFile(await download.path(), 'utf8')).toBe('%PDF-1.4 stand-in')
   })
 
-  test('a CV with new sentences asks to read them before it goes out', async ({ page }) => {
-    await mockSupabase(page, { offers: withAcme({ cv_state: 'ready' }), cvSentences: ['Profil: „Tests APIs in Postman.”'] })
-    await page.goto('./')
-    await openOffer(page, 'Senior QA Engineer')
-    await expect(details(page).getByText('Ready. Read the new sentences below before you send it.')).toBeVisible()
-    await expect(details(page).getByText('Ready to send')).toHaveCount(0)
-    await details(page).getByText('What changed in it').click()
-    await expect(details(page).getByText('Profil: „Tests APIs in Postman.”')).toBeVisible()
-  })
-
   test('on a phone a ready CV goes to the share sheet under its name', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'desktop downloads the file')
     // The system's sheet can't open here: this one notes what it was handed.
@@ -240,7 +230,7 @@ test.describe('signed in', () => {
     await summary.click()
     await expect(change).toBeVisible()
     await expect(details(page).locator('.cv').getByRole('heading', { level: 4 })).toHaveText([
-      'Nowe zdania, przeczytaj przed wysłaniem', 'Zmiany', 'Braki względem oferty', 'Kontrola',
+      'Zmiany', 'Braki względem oferty', 'Kontrola',
     ])
 
     await details(page).getByRole('button', { name: 'Make it again' }).click()
@@ -504,22 +494,19 @@ test.describe('signed in', () => {
     await expect(details(page).getByText("Couldn't load the details", { exact: false })).toHaveCount(0)
   })
 
-  test('a draft with names your facts lack warns above the text, and a refused copy says so', async ({ page }) => {
+  test('a refused copy of the message says so', async ({ page }) => {
     await page.addInitScript(() => {
       navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError'))
     })
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
     await mockSupabase(page, {
-      offers: withAcme(analysed('strong', [['SQL', 'yes']], { message: 'Hi, I use Selenium.', message_check: ['Selenium', 'Tosca'] })),
+      offers: withAcme(analysed('strong', [['SQL', 'yes']], { message: 'Hi, I test APIs.' })),
     })
     await page.goto('./')
     await openOffer(page, 'Senior QA Engineer')
 
-    await expect(details(page).locator('.message p')).toHaveText([
-      "Check before sending. Your facts don't mention: Selenium, Tosca.",
-      'Hi, I use Selenium.',
-    ])
+    await expect(details(page).locator('.message p')).toHaveText('Hi, I test APIs.')
     await details(page).getByRole('button', { name: 'Copy' }).click()
     await expect(toast(page)).toContainText("Couldn't copy. Select the text instead.")
     expect(errors).toEqual([])
