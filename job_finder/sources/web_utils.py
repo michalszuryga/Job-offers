@@ -488,9 +488,25 @@ def embedded_json_value(text, key, kind=dict):
     return None
 
 
+# The boards' codes for the kinds of contract, as the app shows them and blockers.py reads them. "Any"
+# allows B2B too. A code not listed stays as it is: "internship" is a word the scorer rejects.
+CONTRACTS = {"b2b": "B2B", "permanent": "umowa o pracę", "any": "B2B, umowa o pracę", "other": "inna umowa",
+             "mandate_contract": "umowa zlecenie", "zlecenie": "umowa zlecenie",
+             "contract": "umowa o dzieło", "uod": "umowa o dzieło"}
+
+
+def contract_label(kinds):
+    """The kinds of contract a board lists for an offer, as one label: "B2B, umowa o pracę". The one the
+    pay is for goes first; an employment contract does where the board doesn't say (blockers._rate)."""
+    labels = ", ".join(CONTRACTS.get(str(kind).lower(), str(kind)) for kind in kinds if kind).split(", ")
+    if "B2B" in labels:  # an internship next to it must not get the offer rejected
+        labels = [label for label in labels if not label.lower().startswith("intern")]
+    return ", ".join(dict.fromkeys(labels))
+
+
 def parse_offer(url: str, source_name: str, listing_title: str = "", timeout: int = 10,
                 listing_text: str = "", salary_parser=None, default_period: str = "",
-                work_modes_parser=None) -> Job | None:
+                work_modes_parser=None, contract_parser=None) -> Job | None:
     """Fetch one offer page and normalize structured data or page-level metadata.
 
     salary_parser(soup) reads a board's own salary data (with its own unit):
@@ -500,7 +516,9 @@ def parse_offer(url: str, source_name: str, listing_title: str = "", timeout: in
     default_period is the board's display convention for a figure printed
     without a unit (Bulldogjob and CzyJestEldorado list monthly amounts).
     work_modes_parser(soup) returns the board's own work-mode labels ("praca zdalna, praca
-    hybrydowa"), appended to the location so the remote inference and the app both see them."""
+    hybrydowa"), appended to the location so the remote inference and the app both see them.
+    contract_parser(soup) returns the board's own list of contracts (contract_label): the JSON-LD
+    says FULL_TIME for an employment contract, with or without B2B next to it."""
     soup = get_soup(url, timeout=timeout)
     posting = None
     for tag in soup.find_all("script", type="application/ld+json"):
@@ -552,9 +570,10 @@ def parse_offer(url: str, source_name: str, listing_title: str = "", timeout: in
     remote = location_work_mode(location)
     if remote is None:
         remote = infer_remote(" ".join((title, description, location, nested_text((posting or {}).get("jobLocationType")))))
-    contract = nested_text((posting or {}).get("employmentType"))
-    if re.search(r"(?<![a-z0-9])b2b(?![a-z0-9])", clean(description).lower()):
-        contract = "B2B"
+    contract = contract_parser(soup) if contract_parser else ""
+    if not contract:  # the board's own list is surer than a word in the text ("a B2B platform")
+        b2b = re.search(r"(?<![a-z0-9])b2b(?![a-z0-9])", clean(description).lower())
+        contract = "B2B" if b2b else nested_text((posting or {}).get("employmentType"))
     published = parse_date((posting or {}).get("datePosted") or _meta(soup, "article:published_time", "datePublished", "job:published_time"))
     board_salary = salary_parser(soup) if salary_parser else None
     if board_salary is not None:
@@ -575,13 +594,14 @@ def parse_offer(url: str, source_name: str, listing_title: str = "", timeout: in
 
 
 def parse_offer_batch(offers, source_name: str, max_workers: int = 5, request_interval: float = 0,
-                      salary_parser=None, default_period: str = "", work_modes_parser=None):
+                      salary_parser=None, default_period: str = "", work_modes_parser=None, contract_parser=None):
     """Fetch detail pages concurrently while preserving partial successes and errors."""
     results = [None] * len(offers)
     errors = []
-    salary_kwargs = {key: value for key, value in (("salary_parser", salary_parser),
-                                                   ("default_period", default_period),
-                                                   ("work_modes_parser", work_modes_parser)) if value}
+    board_kwargs = {key: value for key, value in (("salary_parser", salary_parser),
+                                                  ("default_period", default_period),
+                                                  ("work_modes_parser", work_modes_parser),
+                                                  ("contract_parser", contract_parser)) if value}
 
     def load_offer(offer):
         if request_interval:
@@ -589,8 +609,8 @@ def parse_offer_batch(offers, source_name: str, max_workers: int = 5, request_in
         url, title = offer[:2]
         listing_text = offer[2] if len(offer) > 2 else ""
         if listing_text:
-            return parse_offer(url, source_name, title, listing_text=listing_text, **salary_kwargs)
-        return parse_offer(url, source_name, title, **salary_kwargs)
+            return parse_offer(url, source_name, title, listing_text=listing_text, **board_kwargs)
+        return parse_offer(url, source_name, title, **board_kwargs)
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         pending = {executor.submit(load_offer, offer): (index, offer) for index, offer in enumerate(offers)}

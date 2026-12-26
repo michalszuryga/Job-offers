@@ -1,5 +1,6 @@
 import json
 import smtplib
+import time
 
 import pytest
 
@@ -75,13 +76,119 @@ def test_a_language_in_the_title(title, label):
     assert [what for what, _ in find_blockers({"title": title})] == ([label] if label else [])
 
 
+@pytest.mark.parametrize("text,only_employment", [
+    ("Oferujemy stabilne zatrudnienie na umowę o pracę.", True),
+    ("Umowa o pracę na czas określony lub nieokreślony", True),
+    ("Kameralne biuro zamiast open space, umowa o pracę, karta sportowa", True),
+    ("Zarobki: 9 000 – 12 000 zł brutto (UoP)", True),
+    ("Indefinite (permanent) employment contract from day one", True),
+    ("Employment contract / Umowa o pracę", True),
+    ("Nie oferujemy B2B, tylko umowę o pracę.", True),
+    ("Contract of employment only. B2B is not possible.", True),
+    ("We are a B2B SaaS company. You get an employment contract from day one.", True),
+    ("Oferujemy wyłącznie umowę o pracę. Nie współpracujemy w modelu B2B.", True),
+    ("Umowa o pracę (brak możliwości B2B)", True),
+    ("Forma zatrudnienia: tylko UoP (B2B wykluczone)", True),
+    ("Nie oferujemy innej formy współpracy niż umowa o pracę", True),
+    ("Employment contract is the only option, we cannot accept B2B or freelancers", True),
+    ("Umowa o pracę od pierwszego dnia, opieka medyczna dla osób na UoP", True),
+    ("We offer a permanent contract. You will test orders, invoices and payments.", True),
+    ("Umowa o pracę. Nie zatrudniamy na kontraktach B2B.", True),
+    ("Employment contract. We don't accept B2B contractors.", True),
+    ("Umowa o pracę, bez możliwości rozliczenia na fakturę", True),
+    ("Umowa o pracę, innej formy zatrudnienia nie proponujemy", True),
+    ("Umowa o pracę w pełnym wymiarze na czas nieokreślony", True),
+    ("Umowa o pracę. Piszesz testy kontraktowe i testy kontraktu API, a z bankami mamy kontrakty na lata.", True),
+    # The choice is open.
+    ("Umowa o pracę lub B2B", False),
+    ("Umowa o pracę (UoP) albo inna forma współpracy", False),
+    ("Zatrudnienie na podstawie umowy o pracę lub umowy zlecenia", False),
+    ("Umowa o pracę, a jeśli wolisz: własna działalność", False),
+    ("Preferowana umowa o pracę", False),
+    ("Możliwość zatrudnienia na umowę o pracę", False),
+    ("Employment contract or an agreement with your company", False),
+    ("An employment contract in Lithuania, elsewhere you work as a contractor", False),
+    ("11 000 PLN on an employment contract. Form of employment of your choosing.", False),
+    ("15 000 – 20 000 zł netto + VAT, 12 000 – 16 000 zł brutto (umowa o pracę)", False),
+    ("Umowa o pracę, a jeśli wolisz, możemy współpracować na fakturę", False),
+    ("Umowa o pracę, zlecenie. Stawka 60-80 zł/h", False),
+    ("Umowa o pracę czy własna firma? Wybór należy do Ciebie!", False),
+    ("Umowa o pracę, ale jesteśmy otwarci na inne formy współpracy", False),
+    ("Wybierasz formę współpracy. Umowa o pracę od pierwszego dnia.", False),
+    ("Współpraca na zasadach B 2 B, po pół roku umowa o pracę", False),
+    ("Oferujemy umowę o pracę. Dopuszczamy także rozliczenie na podstawie faktury.", False),
+    ("Część osób ma umowę o pracę, a część pracuje na kontrakcie", False),
+    ("Zatrudniamy na umowę o pracę oraz na kontrakty menedżerskie", False),
+    ("Umowa o pracę (jeśli nie B2B)", False),
+    ("Umowa o pracę, B2B Technologie: Java, SQL", False),  # the next heading, not the company's trade
+    # Only a perk for those on such a contract, so others work there too.
+    ("Stawka 130-160 zł/h. Płatny urlop 26 dni (tylko UoP)", False),
+    ("Dla osób zatrudnionych na umowę o pracę: prywatna opieka medyczna", False),
+    ("Paid leave for UoP", False),
+    # It is not what the offer gives.
+    ("Nie oferujemy umowy o pracę, rozliczenie na podstawie faktury", False),
+    ("This job description does not constitute an employment contract", False),
+    ("Pay depends on seniority, location and employment contract type", False),
+    ("Details are in your employment agreement", False),
+    ("It is part of their employment contract, of any employment contract and of this employment contract", False),
+    ("Nie oferujemy B2B ani umowy o pracę", False),
+    ("Testujesz system do obsługi umów o pracę", False),
+    ("Benefity jak przy umowie o pracę, stawka 130 zł/h", False),
+    ("Preferowana forma: umowa o pracę", False),
+    ("W przypadku umowy o pracę oferujemy 50% koszty uzyskania przychodu", False),
+    ("26 days of paid holiday if you choose the employment contract", False),
+    ("Testujesz moduł HR, w którym pracownicy podpisują umowę o pracę elektronicznie", False),
+    ("Six months at an hourly rate, then a permanent contract", False),
+    ("We process your data prior to entering into an employment contract (Art. 6 GDPR)", False),
+    ("Dane przetwarzamy w celu wykonania umowy o pracę", False),
+])
+def test_only_an_employment_contract_in_the_description(text, only_employment):
+    found = [what for what, _ in find_blockers({"title": "QA Engineer", "description": text})]
+    assert found == (["tylko umowa o pracę"] if only_employment else [])
+    assert find_blockers({"title": "QA Engineer (B2B)", "description": text}) == []
+
+
+def test_the_warning_quotes_the_words_about_the_contract():
+    text = ("Nie współpracujemy w modelu B2B. Szukamy osoby, która lubi porządek w testach i jasno opisuje błędy. "
+            "Dajemy umowę o pracę od pierwszego dnia, prywatną opiekę medyczną i kartę sportową dla każdego.")
+    assert find_blockers({"title": "QA Engineer", "description": text}) == [
+        ("tylko umowa o pracę", "… porządek w testach i jasno opisuje błędy. Dajemy umowę o pracę od pierwszego dnia, prywatną opiekę medyczną …")]
+
+
+def test_an_odd_long_text_does_not_stall_the_fetch():
+    started = time.perf_counter()
+    find_blockers({"title": "QA Engineer", "description": "Umowa o pracę " + "nie b2b " * 2500})
+    assert time.perf_counter() - started < 2
+
+
+@pytest.mark.parametrize("contract,text,found", [
+    # The board's own list is enough: many texts don't mention the contract.
+    ("umowa o pracę", "Testy manualne", [("tylko umowa o pracę", "")]),
+    ("contract of employment", "Manual testing", [("tylko umowa o pracę", "")]),
+    ("umowa o pracę", "Oferujemy umowę o pracę", [("tylko umowa o pracę", "Oferujemy umowę o pracę")]),
+    ("B2B, umowa o pracę", "Oferujemy umowę o pracę", []),
+    ("umowa o pracę, inna umowa", "Oferujemy umowę o pracę", []),
+    ("umowa o pracę", "Benefity (UoP): karta sportowa", [("tylko umowa o pracę", "")]),
+    ("umowa o pracę", "Współpraca na B2B też jest możliwa", []),
+    ("CONTRACTOR", "Oferujemy umowę o pracę", []),
+    # These say how many hours, not what kind of contract.
+    ("FULL_TIME", "Testy manualne", []), ("employment", "Manual testing", []),
+    ("FULL_TIME", "Oferujemy umowę o pracę", [("tylko umowa o pracę", "Oferujemy umowę o pracę")]),
+])
+def test_only_an_employment_contract_on_the_boards_list(contract, text, found):
+    assert find_blockers({"title": "Tester", "contract": contract, "description": text}) == found
+
+
 def test_low_rate_is_flagged_only_when_comparable_to_b2b():
     rate = {"title": "QA", "salary_max": 85, "salary_currency": "PLN", "salary_period": "hour"}
     assert find_blockers(rate) == [("stawka do ok. 85 zł/h", "")]
     assert find_blockers({**rate, "salary_max": 120}) == []
     monthly = {"title": "QA", "salary_max": 14000, "salary_currency": "PLN", "salary_period": "month"}
-    assert find_blockers({**monthly, "contract": "Umowa o pracę"}) == []
-    assert find_blockers({**monthly, "contract": "B2B"})
+    assert find_blockers({**monthly, "contract": "B2B"}) == [("stawka do ok. 83 zł/h", "")]
+    assert find_blockers({**monthly, "contract": "Umowa o pracę"}) == [("tylko umowa o pracę", "")]
+    # The contract the pay is for goes first; B2B can be higher than the pay on an employment contract.
+    assert find_blockers({**monthly, "contract": "B2B, umowa o pracę"}) == [("stawka do ok. 83 zł/h", "")]
+    assert find_blockers({**monthly, "contract": "umowa o pracę, kontrakt B2B"}) == []
     # The web app shows the same offer per hour, by the profile's own number of hours.
     assert HOURS["month"] == load_config()["scoring"]["salary_bonus"]["hours_per_month"]
 
@@ -118,6 +225,11 @@ def _req(covered, facts=("api",), core=True):
 ])
 def test_verdict_is_counted_from_known_facts(requirements, blocker, verdict):
     assert judge({"requirements": requirements, "blocker": blocker}, FACTS)["verdict"] == verdict
+
+
+@pytest.mark.parametrize("what,verdict", [("tylko umowa o pracę", WEAK), ("kraj spoza Polski", WEAK), ("dni w biurze", STRONG)])
+def test_what_no_cv_can_fix_makes_an_offer_weak(what, verdict):
+    assert judge({"requirements": [_req("yes")] * 3}, FACTS, [(what, "")])["verdict"] == verdict
 
 
 def test_a_junior_role_is_never_strong():

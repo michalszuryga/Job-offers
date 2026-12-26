@@ -48,8 +48,8 @@ describe('what Python wrote', () => {
 })
 
 test('every label blockers.py uses has its kind', () => {
-  expect(['wymagany niemiecki', 'dni w biurze', 'hybryda', 'kraj spoza Polski', 'stawka do ok. 80 zł/h', 'coś nowego'].map(blockerKind))
-    .toEqual(['language', 'office', 'hybrid', 'country', 'rate', 'other'])
+  expect(['wymagany niemiecki', 'dni w biurze', 'hybryda', 'kraj spoza Polski', 'tylko umowa o pracę', 'stawka do ok. 80 zł/h', 'coś nowego'].map(blockerKind))
+    .toEqual(['language', 'office', 'hybrid', 'country', 'contract', 'rate', 'other'])
 })
 
 test('a reason both the analysis and the text give is listed once', () => {

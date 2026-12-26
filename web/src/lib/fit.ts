@@ -102,7 +102,7 @@ export function parseAnalysis(raw: unknown): Analysis | null {
   }
 }
 
-export type BlockerKind = 'language' | 'office' | 'hybrid' | 'country' | 'rate' | 'other'
+export type BlockerKind = 'language' | 'office' | 'hybrid' | 'country' | 'contract' | 'rate' | 'other'
 
 // The kinds blockers.py names, by how each label starts, so both languages can say them.
 const KINDS: readonly [start: string, kind: BlockerKind][] = [
@@ -110,6 +110,7 @@ const KINDS: readonly [start: string, kind: BlockerKind][] = [
   ['dni w biurze', 'office'],
   ['hybryda', 'hybrid'],
   ['kraj spoza', 'country'],
+  ['tylko umowa', 'contract'],
   ['stawka', 'rate'],
 ]
 

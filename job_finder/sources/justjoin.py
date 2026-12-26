@@ -1,7 +1,7 @@
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, parse_offer_batch, embedded_json_value, _salary_period
+from .web_utils import get_soup, clean, absolute, contract_label, parse_offer_batch, embedded_json_value, _salary_period
 from ..models import canonical_job_url
 
 # JustJoin.IT's listing page only ever renders ~50 offers per request; the site
@@ -17,6 +17,14 @@ MAX_PAGES = 10
 PREFERRED_EMPLOYMENT_TYPE = "b2b"
 
 
+def _priced(types):
+    """The employment types that carry amounts, the preferred one first. JustJoin.IT converts each
+    amount into several currencies; only the `original` one is the employer's figure."""
+    original = [t for t in types if (t.get("currencySource") or "original") == "original"] or types
+    priced = [t for t in original if t.get("from") is not None or t.get("to") is not None]
+    return sorted(priced, key=lambda t: str(t.get("type")).lower() != PREFERRED_EMPLOYMENT_TYPE)
+
+
 def justjoin_salary(soup):
     """Salary from the offer's own `employmentTypes` (the page's embedded
     Next.js data), each with its own `unit` (hour/day/week/month/year).
@@ -24,17 +32,14 @@ def justjoin_salary(soup):
     The JSON-LD baseSalary is a lossy summary of the same data, and taking
     the unit and range from one employment type keeps them consistent. An
     offer whose types carry no amounts is undisclosed: nothing is guessed
-    from the description. JustJoin.IT converts each amount into several
-    currencies; only the `original` one is the employer's figure."""
+    from the description."""
     types = embedded_json_value(str(soup), "employmentTypes", list)
     if types is None:
         return None
-    types = [t for t in types if isinstance(t, dict)]
-    original = [t for t in types if (t.get("currencySource") or "original") == "original"] or types
-    priced = [t for t in original if t.get("from") is not None or t.get("to") is not None]
+    priced = _priced([t for t in types if isinstance(t, dict)])
     if not priced:
         return None, None, "", ""
-    chosen = next((t for t in priced if (t.get("type") or "").lower() == PREFERRED_EMPLOYMENT_TYPE), priced[0])
+    chosen = priced[0]
     low, high = chosen.get("from"), chosen.get("to")
     unit = (chosen.get("unit") or "").lower()
     scale = 1.0
@@ -46,6 +51,14 @@ def justjoin_salary(soup):
     except (TypeError, ValueError):
         return None
     return low, high, (chosen.get("currency") or "").upper(), _salary_period(unit)
+
+
+def justjoin_contract(soup):
+    """The offer's `employmentTypes`, and B2B when only its type of work says so ("B2B Contract · Permanent")."""
+    page = str(soup)
+    types = [t for t in embedded_json_value(page, "employmentTypes", list) or [] if isinstance(t, dict)]
+    work = (embedded_json_value(page, "workingTime") or {}).get("value")
+    return contract_label([t.get("type") for t in _priced(types)[:1] + types] + ["b2b"] * (work in ("b2b_contract", "freelance")))
 
 
 def _with_page(url, page):
@@ -106,7 +119,8 @@ class JustJoinSource(JobSource):
         # Unlike Pracuj.pl, JustJoin.IT showed no rate-limiting or errors under
         # load in testing, so use higher concurrency to keep a cold run (with
         # pagination now pulling several hundred candidates) reasonably fast.
-        jobs, self.errors = parse_offer_batch(offers, self.name, max_workers=15, salary_parser=justjoin_salary)
+        jobs, self.errors = parse_offer_batch(offers, self.name, max_workers=15, salary_parser=justjoin_salary,
+                                             contract_parser=justjoin_contract)
         self.candidates = len(offers) + skipped_known
         self.skipped_known = skipped_known
         self.parsed = len(jobs)

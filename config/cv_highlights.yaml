@@ -34,9 +34,10 @@ highlights:
     tags: [playwright, typescript, api testing, rest api]
 
   - text: >-
-      Developed and maintained automated tests using Cypress and JavaScript
-      at an enterprise software company, testing web applications and an
-      Electronic Document Management / ETL platform.
+      Developed and maintained automated tests in Cypress and JavaScript at an
+      enterprise software company, alongside manual testing of web and desktop
+      applications and of ETL processes in an Enterprise Data Management (EDM)
+      platform.
     tags: [cypress, javascript, enterprise software]
 
   - text: >-
@@ -49,7 +50,7 @@ highlights:
     tags: [github copilot, ai, ai-assisted]
 
   - text: >-
-      Manual testing of Electronic Document Management systems for public
-      administration, verifying data integrity and regulatory workflow
-      compliance.
+      Manual testing of an electronic document management system for public
+      administration, validating document processing workflows and regulatory
+      requirements.
     tags: [e-government]

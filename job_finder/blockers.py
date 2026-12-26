@@ -1,6 +1,6 @@
 """Things in an offer that usually end an application before anyone reads the CV: a required
 language the owner doesn't speak, weekly office days hidden in a "remote" offer, a residence
-limit outside Poland, a top rate too low to consider.
+limit outside Poland, an employment contract as the only form, a top rate too low to consider.
 
 Plain rules over the stored text, no AI, so they run in every fetch. They only warn (in the
 e-mail, with the phrase that triggered them) and never hide an offer: wording is messy."""
@@ -66,6 +66,62 @@ _FROM_POLAND = re.compile(
     r"|europe\w*|\bE\.?U\b|\bEEA\b|\bEMEA\b|\bCEE\b|\bCET\b"
     r"|worldwide|anywhere|eligible\s+countries|time\s*zone", re.I)
 
+# An employment contract on offer. Singular only: contracts in the plural ("obsługa umów o pracę") are
+# what a product is about, and "your employment contract" is no offer of one.
+_EMPLOYMENT = re.compile(
+    r"\bumow(?:[aeęyą]|ie)\s+o\s+prac[eę]\b|\buop\b|\bcontract\s+of\s+employment\b|\bpermanent\s+contract\b"
+    r"|(?<!\byour\s)(?<!\btheir\s)(?<!\bany\s)(?<!\bthis\s)\b(?:employment|labou?r)\s+(?:contract|agreement)\b(?!\s+type)", re.I)
+# Any other form named anywhere leaves the choice open, and so do pay by invoice and "any form of cooperation" ...
+_FORM = (r"(?:b[\s-]?2[\s-]?b|contractors?|freelanc\w*|independent\s+(?:worker|consultant)s?"
+         r"|kontrakt(?:u|em|ach|or\w*)?|kontrakcie)")
+_KIND = r"(?:of\s+)?(?:wsp[oó][lł]pracy|zatrudnienia|umowy|cooperation|collaboration|employment|engagement|contract)\b"
+_OTHER_FORM = re.compile(
+    rf"\b{_FORM}\b|\bna\s+kontrakty\b|\bself-?\s?employ\w*|\bsamozatrudni\w+|\bJDG\b"
+    r"|\b(?:dzia[lł]alno[sś][cć]|wsp[oó][lł]prac)\w*\s+gospodarcz\w+|\bw[lł]asn\w+\s+(?:dzia[lł]alno[sś][cć]\w*|firm\w+)"
+    r"|\bumow\w+[\s-]+(?:zleceni\w+|cywilnoprawn\w+|(?:o\s+)?wsp[oó][lł]prac\w+|o\s+dzie[lł]o|o\s+[sś]wiadczeni\w+)"
+    r"|\b(?:services?|cooperation|consult\w+)\s+(?:contract|agreement)\b|\bcontract[\s-](?:role|to[\s-](?:hire|perm\w*))\b"
+    r"|\bfaktur(?:[aąeę]|ze)\b|\b(?:na|podstawie)\s+faktur\w*|\bwystawi\w+\s+(?:nam\s+)?faktury\b|\bFV\b|\+\s*VAT\b"
+    r"|(?:\b(?:you|on|by|via|sends?)\s+|\()invoic\w+|\binvoic\w+\s+(?:us|via|through)\b"
+    rf"|\b(?:form\w*|type|rodzaj\w*)\s+{_KIND}[^.;!?]{{0,30}}(?:do\s+(?:wyboru|uzgodnienia|ustalenia)|dowoln\w+|elastyczn\w+|flexible"
+    r"|to\s+be\s+(?:agreed|discussed)|your\s+cho\w+|you\s+(?:choose|prefer))"
+    rf"|\b(?:wybier\w+|inn\w+|dowoln\w+|elastyczn\w+|choose|any|other|flexible)\s+(?:\w+\s+)?(?:form\w*|type|rodzaj\w*)\s+{_KIND}"
+    r"|\botwar\w+\s+na\s+inn\w+\s+form\w*|\binn\w+\s+opcj\w+|\bflexible\s+(?:about|on|with)\s+(?:the\s+)?contract\b", re.I)
+# ... unless it is named to rule it out ("no B2B", "nie współpracujemy w modelu B2B", "B2B is not an option")
+# or is the company's trade: "B2B SaaS", in small letters, because "B2B Technologie: Java" is where the next
+# heading starts. "The only option" goes with them: it says "only", not "optional".
+_NOT_A_FORM = re.compile(
+    r"(?<!je[sś]li )(?<!je[zż]eli )(?<!\bif )(?:\b(?:no|not|cannot|unable|nie|brak|bez|without)|n't)\s+(?:an?\s+)?"
+    r"(?:(?:to\s+)?(?:offer|accept|consider|hire|work|looking|oferujemy|proponujemy|akceptujemy|dopuszczamy|przewidujemy|zatrudniamy"
+    r"|szukamy|wsp[oó][lł]pracujemy|(?:ma\s+)?(?:mo[zż]liwo[sś]ci|opcji))\s+"
+    r"(?:(?:an?|for|on|via|with|through|na|w|z|przez|formie|podstawie|ramach|modelu|wsp[oó][lł]pracy|zatrudnienia|rozlicz\w+|si[eę])\s+){0,4})?"
+    rf"(?:{_FORM}|faktur\w*|(?:inn\w+|any|other)\s+(?:other\s+)?form\w*(?:\s+{_KIND})?)\b"
+    rf"(?:(?:\s*[,/]\s*|\s+(?:(?:or|and|nor|ani|i|lub)\s+)?){_FORM}\b)*"
+    rf"|\b{_FORM}(?:\s+(?:{_FORM}|contracts?|agreements?|cooperation|wsp[oó][lł]prac\w+))?\s+(?:(?:is|are|jest|s[aą]|nas)\s+)?"
+    r"(?:wyklucz\w+|excluded|(?:not|nie)\s+(?:(?:jest|s[aą]|an?)\s+)?(?:possible|available|accepted|option|mo[zż]liw\w+|dost[eę]pn\w+"
+    r"|akceptowan\w+|przewid\w+|wchodzi|interesuj\w+))"
+    rf"|\b(?:inn\w+|other)\s+form\w*(?:\s+{_KIND})?\s+nie\s+\w+|\btest\w*\s+kontrakt\w+"
+    r"|\bb2b\s+(?:saas|(?-i:software|sales|marketing|e-?commerce|products?|platforms?|portals?|apps?|solutions?|compan(?:y|ies)|clients?"
+    r"|customers?|markets?|environments?|services?\s+provider\w*))\b"
+    r"|\bb2b\s*(?:/|&|and|i|oraz)\s*b2c\b|\bb2c\s*(?:/|&|and|i|oraz)\s*b2b\b"
+    r"|\b(?:klien\w+|rynk\w+|sektor\w*|segmen\w+|bran[zż]\w+|platform\w*|portal\w*|sklep\w*|aplikacj\w+|rozwi[aą]za\w+|sprzeda[zż]\w*|e-?commerce)\s+b2b\b"
+    r"|\b(?:jedyn\w+|only)\s+(?:opcj\w+|mo[zż]liwo\w+|option)\b", re.I)
+# "... lub inna forma", "zlecenie / umowa o pracę": ¶ stands for the employment contract.
+_CHOICE = re.compile(
+    r"¶\)?\s*(?:\([^)]{0,60}\)\s*)?(?:,?\s*(?:lub|albo|czy|b[aą]d[zź]|ewentualnie|or)\b|/|[,|]\s*(?:zleceni\w+|UZ|UoD)\b)"
+    r"|(?:\b(?:lub|albo|czy|b[aą]d[zź]|or)|/)\s*(?:(?:na|an?|w\s+ramach|na\s+podstawie)\s+)?¶", re.I)
+# A mention that offers nothing: refused, only possible, one to choose, later, small print on personal data,
+# what the product does, or a perk for those on such a contract ("urlop (tylko UoP)", "dla osób na UoP").
+_NOT_OFFERED = re.compile(
+    r"\b(?:nie|brak|bez|ani|zamiast|not|no|nor|nothing|cannot|without|instead|then|jak\s+(?:na|w)|prior\s+to|entering\s+into"
+    r"|(?:duration|performance)\s+of|conver\w+\s+(?:in)?to|w\s+przypadku|in\s+case\s+of)\b|n't\b|\b(?:wykonani|trwani)[ae]\s+¶"
+    r"|\b(?:preferowan|preferr?ed|mo[zż]liw|opcj|option|docelowo|ewentualn|zawarci|przej[sś]ci|zdecyduj|wybierz|choos)\w*"
+    r"|\b(?:generat(?:es?|ing)|generowan\w+|kadrow\w+|payroll|modu[lł]\w*|modules?|podpis(?:a[cć]|ze|uj[aą])|elektroniczn\w+)\b"
+    r"|\b(?:dla|dotyczy|przy|for|osobom)\s+(?:(?:os[oó]b|pracownik[oó]w|zatrudnion\w+|employees|people|those|na|on|with|an?)\s+){0,3}¶"
+    r"|\b(?:urlop\w*|woln\w+|L4|KUP|medic\w+|medyczn\w+|sport\w*|ubezpiecz\w+|benefit\w*|holidays?|leave|vacation|days|insurance)\b"
+    r"[^()]{0,30}\(\s*(?:(?:tylko|only|na|on)\s+)?¶", re.I)
+# What a board's own label says about hours, not about the kind of contract.
+_HOURS_ONLY = re.compile(r"(?:full|part)[\s_-]?time|employment", re.I)
+
 
 def _snippet(text, start, end, margin=45):
     left = text.rfind(" ", 0, max(0, start - margin)) + 1 if start > margin else 0
@@ -126,6 +182,26 @@ def _residence(text):
     return None
 
 
+def _contract(label, title, text):
+    """An employment contract and nothing else: the board lists just that, or the text offers it and
+    leaves no choice. The board's list comes first: many texts say nothing about the contract."""
+    kinds = [kind for kind in re.split(r"\s*,\s*", label) if kind and not _HOURS_ONLY.fullmatch(kind)]
+    if not (kinds or _EMPLOYMENT.search(text)) or not all(_EMPLOYMENT.search(kind) for kind in kinds):
+        return None
+    # Dots of the same length: `text` is quoted by position, and long runs of spaces are slow to match.
+    title, left = (_NOT_A_FORM.sub(lambda m: "·" * len(m.group()), t) for t in (title, text))
+    joined = re.sub(r"¶[\s/(]*(?=¶)", "", _EMPLOYMENT.sub("¶", left))  # "Umowa o pracę (UoP)" is one
+    if _CHOICE.search(joined) or _OTHER_FORM.search(left) or _OTHER_FORM.search(title):
+        return None
+    for m in _EMPLOYMENT.finditer(left):
+        start, end = left.rfind(" ", 0, max(0, m.start() - 80)) + 1, left.find(" ", m.end() + 30)  # whole words
+        clause = (re.split(r"[.,;!?•]\s", left[start:m.start()])[-1] + "¶"
+                  + re.split(r"[.,;:!?•]\s", left[m.end():end if end != -1 else None])[0])
+        if not _NOT_OFFERED.search(clause):
+            return "tylko umowa o pracę", _snippet(text, m.start(), m.end())
+    return ("tylko umowa o pracę", "") if kinds else None
+
+
 def _rate(row):
     """Only rates that compare to a B2B hourly one: hourly, daily, or monthly on B2B."""
     top = row.get("salary_max") if row.get("salary_max") is not None else row.get("salary_min")
@@ -134,7 +210,8 @@ def _rate(row):
     fx = 1 if currency in ("PLN", "ZŁ") else APPROXIMATE_PLN_RATES.get(currency)
     if top is None or fx is None or period not in HOURS:
         return None
-    if period == "month" and "b2b" not in (row.get("contract") or "").lower():
+    # Of several contracts the first is the one the pay is for, or may be.
+    if period == "month" and "b2b" not in (row.get("contract") or "").split(",")[0].lower():
         return None
     hourly = float(top) * fx / HOURS[period]
     return (f"stawka do ok. {hourly:.0f} zł/h", "") if hourly < MIN_HOURLY_PLN else None
@@ -144,7 +221,7 @@ def find_blockers(row):
     """[(what, phrase from the offer)], empty when nothing stands out."""
     title = re.sub(r"\s+", " ", row.get("title") or "")
     text = re.sub(r"\s+", " ", row.get("description") or "")
-    found = [_language(title, text), _residence(text), _rate(row)]
+    found = [_language(title, text), _residence(text), _contract(row.get("contract") or "", title, text), _rate(row)]
     # "Potentially remote" offers sit in their own e-mail section that already says so.
     if not row.get("remote_hint"):
         found.insert(1, _office(text))
