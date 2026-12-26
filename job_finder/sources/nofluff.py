@@ -1,5 +1,5 @@
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, parse_offer_batch, embedded_json_value, _salary_period
+from .web_utils import get_soup, clean, absolute, contract_label, parse_offer_batch, embedded_json_value, _salary_period
 from ..models import canonical_job_url
 
 # No Fluff Jobs' ?page=N is cumulative (page=3 renders pages 1-3 worth of
@@ -19,6 +19,24 @@ MAX_PAGES = 5
 PREFERRED_EMPLOYMENT_TYPE = "b2b"
 
 
+def _original_salary(soup):
+    state = soup.find("script", id="serverApp-state")
+    return embedded_json_value(state.string or state.get_text() if state else "", "originalSalary")
+
+
+def _priced(types):
+    """The contracts that carry amounts, the preferred one first."""
+    priced = [(name, spec) for name, spec in types.items()
+              if isinstance(spec, dict) and isinstance(spec.get("range"), list) and spec["range"]]
+    return sorted(priced, key=lambda item: item[0].lower() != PREFERRED_EMPLOYMENT_TYPE)
+
+
+def nofluff_contract(soup):
+    """The kinds of contract the salary is listed for; they are there even when the amounts are hidden."""
+    types = (_original_salary(soup) or {}).get("types") or {}
+    return contract_label([name for name, _ in _priced(types)[:1]] + list(types))
+
+
 def nofluff_salary(soup):
     """Salary from the posting's own `originalSalary` in the page's
     serverApp-state: {"currency": "PLN", "types": {"b2b": {"period": "Hour",
@@ -26,16 +44,13 @@ def nofluff_salary(soup):
     (a single `value`), and the listing card prints "/ godz." / "/ dzień",
     which the text fallback used to miss. A posting whose types have no
     range hides the salary (disclosedAt AT_FIRST_INTERVIEW): store none."""
-    state = soup.find("script", id="serverApp-state")
-    salary = embedded_json_value(state.string or state.get_text() if state else "", "originalSalary")
+    salary = _original_salary(soup)
     if not salary:
         return None
-    types = salary.get("types") or {}
-    priced = [(name, spec) for name, spec in types.items()
-              if isinstance(spec, dict) and isinstance(spec.get("range"), list) and spec["range"]]
+    priced = _priced(salary.get("types") or {})
     if not priced:
         return None, None, "", ""
-    name, spec = next((item for item in priced if item[0].lower() == PREFERRED_EMPLOYMENT_TYPE), priced[0])
+    _, spec = priced[0]
     try:
         amounts = [float(v) for v in spec["range"] if v is not None]
     except (TypeError, ValueError):
@@ -126,7 +141,7 @@ class NoFluffSource(JobSource):
         # proven-stable pattern — fully serial with a paced interval — trading
         # speed for actually getting results back instead of a wall of 429s.
         jobs, self.errors = parse_offer_batch(offers, self.name, max_workers=1, request_interval=0.75,
-                                             salary_parser=nofluff_salary)
+                                             salary_parser=nofluff_salary, contract_parser=nofluff_contract)
         self.candidates = len(offers) + skipped_known
         self.skipped_known = skipped_known
         self.parsed = len(jobs)

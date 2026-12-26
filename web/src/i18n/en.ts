@@ -372,6 +372,7 @@ export const en = {
       office: 'Days in the office',
       hybrid: 'Hybrid',
       country: 'Only for people living elsewhere',
+      contract: 'Employment contract only',
       rate: 'Rate below your minimum',
     },
   },

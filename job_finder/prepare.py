@@ -27,7 +27,7 @@ from .tailor_cv import ClaudeUnavailable, TailorError, cv_dir, run_claude, tailo
 STRONG, MEDIUM, WEAK = "strong", "medium", "weak"
 LABELS = {STRONG: "MOCNA", MEDIUM: "ŚREDNIA", WEAK: "SŁABA"}
 # Blockers no CV can fix; a rate or a hybrid note stays the owner's call.
-HARD = ("wymagany", "kraj")
+HARD = ("wymagany", "kraj", "tylko umowa")
 # An offer that lists fewer requirements than this says too little to be called strong.
 MIN_REQUIREMENTS = 3
 COVERED = {"yes": 1.0, "partial": 0.5, "no": 0.0}

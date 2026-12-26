@@ -1,6 +1,13 @@
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, parse_offer_batch
+from .web_utils import get_soup, clean, absolute, contract_label, embedded_json_value, parse_offer_batch
 from ..models import canonical_job_url
+
+
+def bulldogjob_contract(soup):
+    job = embedded_json_value(str(soup), "job") or {}
+    kinds = {"contractEmployment": "permanent", "contractB2b": "b2b", "contractOther": "other"}
+    label = contract_label(kind for key, kind in kinds.items() if job.get(key))
+    return "" if label == "inna umowa" else label  # the JSON-LD says more there: CONTRACTOR
 
 
 class BulldogJobSource(JobSource):
@@ -51,7 +58,8 @@ class BulldogJobSource(JobSource):
         # Bulldogjob's JSON-LD carries unitText "month" when a salary is shown;
         # a figure only found in the text/card ("12 000 - 16 000 PLN") follows
         # the board's monthly convention.
-        jobs, self.errors = parse_offer_batch(offers, self.name, default_period="month")
+        jobs, self.errors = parse_offer_batch(offers, self.name, default_period="month",
+                                             contract_parser=bulldogjob_contract)
         self.candidates = len(offers) + skipped_known
         self.skipped_known = skipped_known
         self.parsed = len(jobs)

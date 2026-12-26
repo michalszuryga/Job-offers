@@ -276,6 +276,7 @@ export const pl: Messages = {
       office: 'Dni w biurze',
       hybrid: 'Hybryda',
       country: 'Tylko dla osób spoza Polski',
+      contract: 'Tylko umowa o pracę',
       rate: 'Stawka poniżej Twojego minimum',
     },
   },

@@ -214,13 +214,14 @@ _LONG_DESCRIPTION = ("A detailed QA role covering manual and automated testing o
                      "API checks with Postman and regression suites in Playwright.")
 
 
-def _justjoin_detail(employment_types, base_salary):
+def _justjoin_detail(employment_types, base_salary, working_time="full_time"):
     """Shape of a real JustJoin.IT offer page: a JSON-LD summary plus the
     Next.js flight payload (escaped JSON) holding the offer's employmentTypes,
     after same-named i18n labels."""
     import json
 
-    payload = json.dumps({"employmentTypes": employment_types, "slug": "acme-qa-engineer-warszawa-testing"})
+    payload = json.dumps({"employmentTypes": employment_types, "slug": "acme-qa-engineer-warszawa-testing",
+                          "workingTime": {"label": working_time, "value": working_time}})
     escaped = payload.replace('"', '\\"')
     posting = {"@context": "https://schema.org", "@type": "JobPosting", "title": "QA Engineer",
                "description": _LONG_DESCRIPTION, "hiringOrganization": {"@type": "Organization", "name": "Acme"},
@@ -340,6 +341,104 @@ def test_nofluff_hidden_salary_is_stored_as_none(monkeypatch):
                               "disclosedAt": "AT_FIRST_INTERVIEW", "containsSalary": "SALARY_MATCH"}, None)
     job = _parse_with(monkeypatch, hidden, salary_parser=nofluff_salary, listing_text="110 – 115 PLN / godz.")
     assert (job.salary_min, job.salary_max, job.salary_period) == (None, None, "")
+
+
+def _bulldogjob_detail(**contracts):
+    import json
+
+    posting = {"@context": "https://schema.org", "@type": "JobPosting", "title": "QA Engineer",
+               "description": _LONG_DESCRIPTION, "employmentType": "FULL_TIME"}
+    state = {"props": {"i18n": {"job": "Praca"}, "data": {"job": {"__typename": "Job", **contracts}}}}
+    return (f'<script type="application/ld+json">{json.dumps(posting)}</script>'
+            f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(state)}</script>')
+
+
+def test_the_boards_own_list_of_contracts_becomes_the_label(monkeypatch):
+    from job_finder.sources.bulldogjob import bulldogjob_contract
+    from job_finder.sources.justjoin import justjoin_contract
+    from job_finder.sources.nofluff import nofluff_contract
+
+    def justjoin(*types, **page):
+        html = _justjoin_detail([_jj_type(t, "month", None, None) for t in types], None, **page)
+        return _parse_with(monkeypatch, html, contract_parser=justjoin_contract).contract
+
+    # One entry per currency, so the kinds repeat.
+    assert justjoin("permanent", "permanent") == "umowa o pracę"
+    assert justjoin("b2b", "permanent", "b2b") == "B2B, umowa o pracę"
+    assert justjoin("mandate_contract", "contract") == "umowa zlecenie, umowa o dzieło"
+    assert justjoin("any") == justjoin("any", working_time="b2b_contract") == "B2B, umowa o pracę"
+    assert justjoin("internship") == "internship"  # a word the scorer rejects ...
+    assert justjoin("internship", "b2b") == "B2B"  # ... but not an offer that allows B2B
+    # Some offers name B2B only as the type of work.
+    assert justjoin("permanent", working_time="b2b_contract") == "umowa o pracę, B2B"
+    assert justjoin("permanent", working_time="freelance") == "umowa o pracę, B2B"
+
+    def nofluff(types):
+        html = _nofluff_detail({"currency": "PLN", "types": types, "disclosedAt": "AT_FIRST_INTERVIEW"}, None)
+        return _parse_with(monkeypatch, html, contract_parser=nofluff_contract).contract
+
+    assert nofluff({"permanent": {"period": "Month"}}) == "umowa o pracę"
+    assert nofluff({"permanent": {"period": "Month"}, "b2b": {"period": "Month"}}) == "umowa o pracę, B2B"
+
+    def bulldogjob(b2b, employment, other=None):
+        html = _bulldogjob_detail(contractB2b=b2b, contractEmployment=employment, contractOther=other)
+        return _parse_with(monkeypatch, html, contract_parser=bulldogjob_contract).contract
+
+    assert bulldogjob(False, True) == "umowa o pracę" and bulldogjob(True, True) == "umowa o pracę, B2B"
+    assert bulldogjob(False, True, True) == "umowa o pracę, inna umowa"
+    # Nothing on the list, or just "other": what the JSON-LD says.
+    assert bulldogjob(None, None) == bulldogjob(False, False, True) == "FULL_TIME"
+
+
+def test_the_contract_the_pay_is_for_goes_first(monkeypatch):
+    from job_finder.sources import justjoin, nofluff
+
+    def parsed(module, html):
+        name = module.__name__.rsplit(".", 1)[-1]
+        job = _parse_with(monkeypatch, html, salary_parser=getattr(module, f"{name}_salary"),
+                          contract_parser=getattr(module, f"{name}_contract"))
+        return job.contract, job.salary_max
+
+    pay = {"b2b": 13650, "permanent": 10000}
+    for hidden, expected in ((None, ("B2B, umowa o pracę", 13650)), ("b2b", ("umowa o pracę, B2B", 10000)),
+                             ("permanent", ("B2B, umowa o pracę", 13650))):
+        amounts = {kind: None if kind == hidden else amount for kind, amount in pay.items()}
+        for order in (("permanent", "b2b"), ("b2b", "permanent")):
+            assert parsed(justjoin, _justjoin_detail([_jj_type(k, "month", None, amounts[k]) for k in order], None)) == expected
+            types = {k: {"period": "Month", **({"range": [amounts[k]]} if amounts[k] else {})} for k in order}
+            assert parsed(nofluff, _nofluff_detail({"currency": "PLN", "types": types}, None)) == expected
+
+
+def test_an_odd_contract_type_does_not_lose_the_offer(monkeypatch):
+    from job_finder.sources.justjoin import justjoin_contract, justjoin_salary
+
+    html = _justjoin_detail([_jj_type("b2b", "hour", 100, 120), _jj_type(5, "hour", 90, 110), _jj_type(None, "hour", 80, 90)], None)
+    job = _parse_with(monkeypatch, html, salary_parser=justjoin_salary, contract_parser=justjoin_contract)
+    assert (job.contract, job.salary_max) == ("B2B, 5", 120)
+
+
+def test_the_boards_list_of_contracts_beats_a_word_in_the_description(monkeypatch):
+    from job_finder.blockers import find_blockers
+    from job_finder.sources.bulldogjob import bulldogjob_contract
+
+    html = _bulldogjob_detail(contractB2b=False, contractEmployment=True).replace("a fintech platform", "a B2B platform")
+    job = _parse_with(monkeypatch, html, contract_parser=bulldogjob_contract)
+    assert "B2B platform" in job.description and job.contract == "umowa o pracę"
+    assert find_blockers(vars(job)) == [("tylko umowa o pracę", "")]
+    assert _parse_with(monkeypatch, html).contract == "B2B"  # a board without a list: the text is all there is
+
+
+def test_boards_with_their_own_list_of_contracts_pass_its_parser(monkeypatch):
+    from job_finder.sources import bulldogjob, justjoin, nofluff
+
+    for module, source, parser in ((justjoin, justjoin.JustJoinSource, justjoin.justjoin_contract),
+                                   (nofluff, nofluff.NoFluffSource, nofluff.nofluff_contract),
+                                   (bulldogjob, bulldogjob.BulldogJobSource, bulldogjob.bulldogjob_contract)):
+        seen = {}
+        monkeypatch.setattr(module, "get_soup", lambda _: BeautifulSoup("", "html.parser"))
+        monkeypatch.setattr(module, "parse_offer_batch", lambda offers, name, **kwargs: (seen.update(kwargs), ([], []))[1])
+        source().fetch()
+        assert seen["contract_parser"] is parser
 
 
 def test_nofluff_listing_card_units_are_recognized_without_board_state(monkeypatch):

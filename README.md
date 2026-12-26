@@ -118,7 +118,7 @@ Dashboard "Fetch live jobs" ──────────┘     (Python)      
 - `job_finder/prepare.py` — the fit verdict, the queue of CVs asked for, and their e-mail.
 - `job_finder/cv_plan.py` — what a tailored CV may say: the check of every sentence, and the page itself.
 - `job_finder/tailor_cv.py` — the questions to Claude, the PDF and the notes for one offer.
-- `job_finder/blockers.py` — reasons against an offer that plain rules can find in its text.
+- `job_finder/blockers.py` — reasons against an offer that plain rules can find in its text, rate and contract.
 - `job_finder/cli.py` — `fetch`, `notify-summary` and `daily-due` (prints `yes` while this slot's fetch still
   has to run) for the scheduled run, `prepare` for the always-on computer.
 - `web/` — the web app; talks to Supabase directly with the publishable key.
@@ -180,7 +180,8 @@ offer's CV also appears in the web app; its status does not change.
 
 How a CV is kept honest, and how to run `prepare` every few minutes: [docs/LAPTOP.md](docs/LAPTOP.md).
 Separately, every offer e-mail warns (⛔, plain rules, no AI) about a required language,
-weekly office days, a residence limit or a low rate (`job_finder/blockers.py`).
+weekly office days, a residence limit, an employment contract as the only form or a low rate
+(`job_finder/blockers.py`).
 
 ## Deployment
 
