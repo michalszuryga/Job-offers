@@ -17,9 +17,10 @@ PERIOD_ALIASES = {
 # monthly field: JustJoin.IT "85–90 PLN/month"), and text extraction can miss or
 # misread the unit. Only an amount outside its period's range is touched; any
 # value inside these deliberately wide ranges is left exactly as the board said.
+# A day's floor is about 8 hours of the minimum wage: "100–170 PLN per day" is an hourly B2B rate.
 PLAUSIBLE_PLN = {
     "hour": (15, 1000),
-    "day": (100, 5000),
+    "day": (250, 5000),
     "month": (1000, 150000),
     "year": (15000, 3000000),
 }

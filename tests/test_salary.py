@@ -19,6 +19,8 @@ from job_finder.sources.web_utils import extract_salary
     (8000, 10000, "PLN", "day", "month"),
     (1200, 1500, "PLN", "hour", "day"),
     (80, 90, "PLN", "day", "hour"),
+    (100, 170, "PLN", "day", "hour"), (110, 128, "PLN", "day", "hour"),  # B2B offers on JustJoin.IT
+    (50, 55, "EUR", "day", "hour"),
     # A yearly figure filed as monthly, and the other way round.
     (180000, 220000, "PLN", "month", "year"),
     (12000, 14000, "PLN", "year", "month"),
@@ -32,7 +34,7 @@ def test_impossible_periods_are_corrected_by_magnitude(low, high, currency, peri
 
 @pytest.mark.parametrize("low, high, currency, period", [
     (100, 140, "PLN", "hour"), (40, 50, "EUR", "hour"), (180, 220, "PLN", "hour"),
-    (900, 1100, "PLN", "day"), (1300, 1520, "PLN", "day"), (500, 700, "EUR", "day"),
+    (320, 320, "PLN", "day"), (900, 1100, "PLN", "day"), (1300, 1520, "PLN", "day"), (500, 700, "EUR", "day"),
     (14000, 18000, "PLN", "month"), (1500, 2000, "PLN", "month"), (3300, 4100, "EUR", "month"),
     (96000, 120000, "USD", "year"), (42000, 48000, "EUR", "year"), (120000, 150000, "PLN", "year"),
 ])
