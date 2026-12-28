@@ -29,6 +29,8 @@ PLAUSIBLE_PLN = {
 # rate, ≤80 000 a monthly salary, above that a yearly one. Below 15 nothing fits.
 MIN_SALARY_PLN = 15
 INFERENCE_BANDS_PLN = ((500, "hour"), (2500, "day"), (80000, "month"))
+# The same for an amount filed as weekly; above the last band it is taken for a week's pay.
+WEEKLY_BANDS_PLN = ((250, "hour"), (2000, "day"))
 
 
 def _pln_rate(currency):
@@ -48,6 +50,19 @@ def infer_period(amount_pln):
         if amount_pln <= upper:
             return period
     return "year"
+
+
+def week_or_shorter(amount, currency):
+    """The period of an amount a board files as weekly. Weekly pay is hardly ever quoted here, and
+    employers pick "week" for a daily B2B rate ("500–600 PLN per week", "netto/dzień" in the text).
+    It has to be told before converting to a month: 500 × 52 / 12 passes for a low monthly salary."""
+    rate = _pln_rate(currency)
+    if rate is None:
+        return "week"
+    for upper, period in WEEKLY_BANDS_PLN:
+        if float(amount) * rate <= upper:
+            return period
+    return "week"
 
 
 def normalize_salary(salary_min, salary_max, currency, period):

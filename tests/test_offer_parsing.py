@@ -1,3 +1,4 @@
+import pytest
 from bs4 import BeautifulSoup
 
 from job_finder.sources import web_utils
@@ -263,6 +264,18 @@ def test_justjoin_daily_and_weekly_units(monkeypatch):
     assert justjoin_salary(BeautifulSoup(day, "html.parser")) == (900, 1100, "PLN", "day")
     week = _justjoin_detail([_jj_type("b2b", "week", 3000, 3000)], None)
     assert justjoin_salary(BeautifulSoup(week, "html.parser")) == (13000, 13000, "PLN", "month")
+
+
+@pytest.mark.parametrize("low, high, currency, period", [
+    (500, 600, "PLN", "day"), (900, 1250, "PLN", "day"), (None, 600, "PLN", "day"),  # "netto/dzień" in the offers' text
+    (300, 350, "EUR", "day"), (110, 140, "PLN", "hour"),
+])
+def test_justjoin_shorter_rate_filed_as_week_is_not_turned_into_a_month(monkeypatch, low, high, currency, period):
+    from job_finder.sources.justjoin import justjoin_salary
+
+    html = _justjoin_detail([_jj_type("b2b", "week", low, high, currency)], None)
+    job = _parse_with(monkeypatch, html, salary_parser=justjoin_salary)
+    assert (job.salary_min, job.salary_max, job.salary_currency, job.salary_period) == (low, high, currency, period)
 
 
 def test_justjoin_hourly_rate_filed_as_month_is_normalized(monkeypatch):

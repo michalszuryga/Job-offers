@@ -3,6 +3,7 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 from .base import JobSource
 from .web_utils import get_soup, clean, absolute, contract_label, parse_offer_batch, embedded_json_value, _salary_period
 from ..models import canonical_job_url
+from ..salary import week_or_shorter
 
 # JustJoin.IT's listing page only ever renders ~50 offers per request; the site
 # genuinely paginates further (?page=2, 3, ...) rather than loading more via
@@ -43,9 +44,11 @@ def justjoin_salary(soup):
     low, high = chosen.get("from"), chosen.get("to")
     unit = (chosen.get("unit") or "").lower()
     scale = 1.0
-    if unit == "week":
-        unit, scale = "month", 52 / 12
     try:
+        if unit == "week":
+            unit = week_or_shorter(low if low is not None else high, chosen.get("currency"))
+        if unit == "week":
+            unit, scale = "month", 52 / 12
         low = float(low) * scale if low is not None else None
         high = float(high) * scale if high is not None else None
     except (TypeError, ValueError):
