@@ -112,8 +112,8 @@ export const en = {
     differentEmail: 'Use a different email',
     // The path for the installed iOS app, where the link opens in Safari instead.
     haveCode: 'Have a code? Enter it',
-    code: '6-digit code',
-    codeHint: 'It’s in the same email as the link.',
+    code: 'Sign-in code',
+    codeHint: 'Digits only, in the same email as the link.',
     verify: 'Sign in',
     notices: {
       linkExpired: 'This sign-in link has expired or was already used. Send a new one.',

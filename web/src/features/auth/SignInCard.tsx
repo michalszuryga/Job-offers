@@ -292,12 +292,13 @@ export function SignInCard({ notice, onSignedIn }: Props) {
               hint={t.login.codeHint}
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="\d{6}"
+              // Supabase sets the length (6 to 10 digits); it went from 6 to 8 without a change here.
+              pattern="\d{6,10}"
               required
               onFocus={warmUp}
               value={code}
               // Digits only: a pasted "123 456" still fits.
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 10))}
             />
             <Button type="submit" fullWidth loading={busy === 'verify'}>
               {t.login.verify}

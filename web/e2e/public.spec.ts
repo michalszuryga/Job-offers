@@ -39,16 +39,16 @@ test('the code from the email signs in, for the installed app', async ({ page })
   expect(supabase.otpRequests[0]).toMatchObject({ email: OWNER.email, redirect_to: new URL('./', page.url()).href })
 
   await page.getByRole('button', { name: 'Have a code? Enter it' }).click()
-  const code = page.getByLabel('6-digit code')
+  const code = page.getByLabel('Sign-in code')
   await expect(code).toBeFocused()
   await expect(code).toHaveAttribute('autocomplete', 'one-time-code')
   await expect(code).toHaveAttribute('inputmode', 'numeric')
-  await code.fill('123 456')
-  await expect(code).toHaveValue('123456')
+  await code.fill('1234 5678')
+  await expect(code).toHaveValue('12345678')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 
   await expect(page.locator('.offer').first()).toBeVisible()
-  expect(supabase.verifyRequests).toEqual([expect.objectContaining({ email: OWNER.email, token: '123456', type: 'email' })])
+  expect(supabase.verifyRequests).toEqual([expect.objectContaining({ email: OWNER.email, token: '12345678', type: 'email' })])
 })
 
 test('a code can be entered before sending a link, e.g. after the installed app reloaded', async ({ page }) => {
@@ -56,7 +56,7 @@ test('a code can be entered before sending a link, e.g. after the installed app 
   await gotoLanding(page, './')
 
   await page.getByRole('button', { name: 'Have a code? Enter it' }).click()
-  const code = page.getByLabel('6-digit code')
+  const code = page.getByLabel('Sign-in code')
   await expect(code).toBeFocused()
   await code.fill('654321')
   // The code needs its address: an empty field says so and nothing is sent.
@@ -292,7 +292,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByLabel('Email').fill('owner@gmail.com')
       await page.getByRole('button', { name: 'Send sign-in link' }).click()
       await page.getByRole('button', { name: 'Have a code? Enter it' }).click()
-      await page.getByLabel('6-digit code').waitFor()
+      await page.getByLabel('Sign-in code').waitFor()
       await shot('signin-sent')
 
       await page.unrouteAll()

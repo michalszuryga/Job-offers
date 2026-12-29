@@ -612,7 +612,7 @@ test.describe('signed out', () => {
     await gotoLanding(page, markLink(ACME.external_id, 'cv'))
     await page.getByLabel('Email').fill(OWNER.email)
     await page.getByRole('button', { name: 'Have a code? Enter it' }).click()
-    await page.getByLabel('6-digit code').fill('123456')
+    await page.getByLabel('Sign-in code').fill('123456')
     expect(supabase.cvRequests).toEqual([])
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 

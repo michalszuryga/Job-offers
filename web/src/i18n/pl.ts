@@ -36,8 +36,8 @@ export const pl: Messages = {
     resendIn: (seconds: number) => `Wyślij ponownie za ${seconds} s`,
     differentEmail: 'Użyj innego adresu',
     haveCode: 'Masz kod? Wpisz go',
-    code: 'Sześciocyfrowy kod',
-    codeHint: 'Znajdziesz go w tym samym e-mailu co link.',
+    code: 'Kod do logowania',
+    codeHint: 'Same cyfry, w tym samym e-mailu co link.',
     verify: 'Zaloguj się',
     notices: {
       linkExpired: 'Ten link do logowania wygasł albo został już użyty. Wyślij nowy.',
