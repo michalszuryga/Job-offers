@@ -5,6 +5,7 @@ import json
 import os
 import re
 import smtplib
+import time
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from html import escape
@@ -35,6 +36,8 @@ SKIP_REASONS = {"rate": "stawka", "fit": "nie pasuje", "hybrid": "hybryda", "lan
 MAX_WITH_REASONS = 30
 # The weekly report asks about replies to applications this recent; silence needs no click.
 REPLY_DAYS = 28
+# Seconds to wait before logging in to the mail server again after it dropped the connection.
+LOGIN_WAITS = (5, 20)
 
 
 def is_eu_institution(row):
@@ -302,6 +305,21 @@ def attachment_names(paths):
     return [f"{path.stem} - {path.parent.name}{path.suffix}" for path in paths]
 
 
+def _log_in(user, password):
+    """A logged-in connection. One that breaks before that is tried again: nothing has been sent
+    yet, so no e-mail can go out twice. A refused password isn't: it would only be refused again."""
+    host, port = os.environ.get("SMTP_HOST", "smtp.gmail.com"), int(os.environ.get("SMTP_PORT", "465"))
+    for wait in (*LOGIN_WAITS, None):
+        try:
+            smtp = smtplib.SMTP_SSL(host, port, timeout=30)
+            smtp.login(user, password)
+            return smtp
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, ConnectionError, TimeoutError):
+            if wait is None:
+                raise
+        time.sleep(wait)
+
+
 def send_email(subject, text, html, attachments=()):
     user = os.environ.get("SMTP_USER")
     password = os.environ.get("SMTP_PASSWORD")
@@ -315,9 +333,8 @@ def send_email(subject, text, html, attachments=()):
     message.add_alternative(html, subtype="html")
     for path, name in zip(attachments, attachment_names(attachments)):
         message.add_attachment(path.read_bytes(), maintype="application", subtype="pdf", filename=name)
-    host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-    with smtplib.SMTP_SSL(host, int(os.environ.get("SMTP_PORT", "465")), timeout=30) as smtp:
-        smtp.login(user, password)
+    with _log_in(user, password) as smtp:
+        # Not repeated when it breaks: the server may have taken the e-mail already.
         smtp.send_message(message)
     return True
 

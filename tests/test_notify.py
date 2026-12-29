@@ -1,4 +1,5 @@
 import json
+import smtplib
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -155,6 +156,64 @@ def test_send_uses_gmail_ssl_and_defaults_recipient_to_sender(monkeypatch):
     assert notify.send_email("Temat ąę", "t", "<p>h</p>") is True
     assert sent == {"host": "smtp.gmail.com", "port": 465, "login": ("me@gmail.com", "app-pass"),
                     "to": "me@gmail.com", "subject": "Temat ąę"}
+
+
+def _flaky_smtp(monkeypatch, login=(), send=()):
+    """A mail server whose next logins / sends raise these errors (None: that one works)."""
+    calls, waits, login, send = [], [], list(login), list(send)
+
+    class FlakySMTP:
+        def __init__(self, host, port, timeout):
+            calls.append("connect")
+        def __enter__(self):
+            return self
+        def __exit__(self, *exc):
+            return False
+        def _do(self, what, errors):
+            calls.append(what)
+            error = errors.pop(0) if errors else None
+            if error:
+                raise error
+        def login(self, user, password):
+            self._do("login", login)
+        def send_message(self, message):
+            self._do("send", send)
+
+    monkeypatch.setenv("SMTP_USER", "me@gmail.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "app-pass")
+    monkeypatch.setattr(notify.smtplib, "SMTP_SSL", FlakySMTP)
+    monkeypatch.setattr(notify.time, "sleep", waits.append)
+    return calls, waits
+
+
+def test_a_connection_dropped_at_login_is_tried_again_and_sends_once(monkeypatch):
+    dropped = smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
+    calls, waits = _flaky_smtp(monkeypatch, login=[dropped, TimeoutError()])
+    assert notify.send_email("s", "t", "<p>h</p>") is True
+    assert calls == ["connect", "login"] * 3 + ["send"]
+    assert waits == list(notify.LOGIN_WAITS)
+
+
+def test_a_connection_that_keeps_dropping_still_fails(monkeypatch):
+    calls, _ = _flaky_smtp(monkeypatch, login=[smtplib.SMTPServerDisconnected("closed")] * 3)
+    with pytest.raises(smtplib.SMTPServerDisconnected):
+        notify.send_email("s", "t", "<p>h</p>")
+    assert calls == ["connect", "login"] * 3
+
+
+def test_a_refused_password_is_not_tried_again(monkeypatch):
+    calls, waits = _flaky_smtp(monkeypatch, login=[smtplib.SMTPAuthenticationError(535, b"no")])
+    with pytest.raises(smtplib.SMTPAuthenticationError):
+        notify.send_email("s", "t", "<p>h</p>")
+    assert (calls, waits) == (["connect", "login"], [])
+
+
+def test_a_connection_dropped_while_sending_is_not_repeated(monkeypatch):
+    # The server may have taken the e-mail before it hung up: again would mean two.
+    calls, waits = _flaky_smtp(monkeypatch, send=[smtplib.SMTPServerDisconnected("closed")])
+    with pytest.raises(smtplib.SMTPServerDisconnected):
+        notify.send_email("s", "t", "<p>h</p>")
+    assert (calls, waits) == (["connect", "login", "send"], [])
 
 
 @pytest.mark.parametrize("app_url", ["https://app.test/Job-offers/", "https://app.test/Job-offers"])
