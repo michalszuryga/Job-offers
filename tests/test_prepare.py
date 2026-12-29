@@ -180,14 +180,14 @@ def test_only_an_employment_contract_on_the_boards_list(contract, text, found):
 
 
 def test_low_rate_is_flagged_only_when_comparable_to_b2b():
-    rate = {"title": "QA", "salary_max": 85, "salary_currency": "PLN", "salary_period": "hour"}
-    assert find_blockers(rate) == [("stawka do ok. 85 zł/h", "")]
-    assert find_blockers({**rate, "salary_max": 120}) == []
-    monthly = {"title": "QA", "salary_max": 14000, "salary_currency": "PLN", "salary_period": "month"}
-    assert find_blockers({**monthly, "contract": "B2B"}) == [("stawka do ok. 83 zł/h", "")]
+    rate = {"title": "QA", "salary_max": 75, "salary_currency": "PLN", "salary_period": "hour"}
+    assert find_blockers(rate) == [("stawka do ok. 75 zł/h", "")]
+    assert find_blockers({**rate, "salary_max": 80}) == []
+    monthly = {"title": "QA", "salary_max": 13000, "salary_currency": "PLN", "salary_period": "month"}
+    assert find_blockers({**monthly, "contract": "B2B"}) == [("stawka do ok. 77 zł/h", "")]
     assert find_blockers({**monthly, "contract": "Umowa o pracę"}) == [("tylko umowa o pracę", "")]
     # The contract the pay is for goes first; B2B can be higher than the pay on an employment contract.
-    assert find_blockers({**monthly, "contract": "B2B, umowa o pracę"}) == [("stawka do ok. 83 zł/h", "")]
+    assert find_blockers({**monthly, "contract": "B2B, umowa o pracę"}) == [("stawka do ok. 77 zł/h", "")]
     assert find_blockers({**monthly, "contract": "umowa o pracę, kontrakt B2B"}) == []
     # The web app shows the same offer per hour, by the profile's own number of hours.
     assert HOURS["month"] == load_config()["scoring"]["salary_bonus"]["hours_per_month"]

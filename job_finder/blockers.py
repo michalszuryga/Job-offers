@@ -9,7 +9,7 @@ import re
 
 from .salary import APPROXIMATE_PLN_RATES, HOURS_PER_MONTH, canonical_period
 
-MIN_HOURLY_PLN = 100
+MIN_HOURLY_PLN = 80
 HOURS = {"hour": 1, "day": 8, "month": HOURS_PER_MONTH}
 
 # English, Polish and Spanish are the owner's languages. Stems, with the label shown.
