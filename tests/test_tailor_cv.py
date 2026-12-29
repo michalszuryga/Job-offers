@@ -17,9 +17,9 @@ from job_finder.tailor_cv import (ClaudeUnavailable, TailorError, build_prompt, 
                                   render_pdf, run_claude, tailor)
 
 BASE = """<!doctype html><html><head><title>CV</title></head><body>
-<header><h1>Jan Tester</h1><p class="eyebrow">Software QA Engineer · 8+ years</p>
+<header><h1>Jan Tester</h1><p class="eyebrow">Software QA Engineer · 5+ years</p>
 <div class="contact"><span>Gdynia</span></div><img class="photo" src="img/me.jpg"></header>
-<section><p class="label">Profile</p><p class="profile">QA engineer, 8+ years, healthcare and fintech.</p></section>
+<section><p class="label">Profile</p><p class="profile">QA engineer, 5+ years, retail and logistics.</p></section>
 <section><p class="label">Experience</p>
 <div class="job"><div class="job-head"><h3>Acme</h3><span class="dates">2024 – Present</span></div>
 <p class="role"><strong>QA Engineer</strong> · remote</p><ul><li>API testing with Postman.</li><li>SQL checks.</li></ul>
@@ -41,21 +41,21 @@ OFFER = {"external_id": "https://seidor.example/1", "url": "https://seidor.examp
 FACTS = {
     "jobs": {"acm": "Acme", "bet": "Beta"},
     "facts": [
-        {"id": "exp", "text": "8+ years as a QA engineer in Agile teams"},
-        {"id": "acm-api", "text": "Acme: manual API testing of payment systems with Postman, the main focus"},
+        {"id": "exp", "text": "5+ years as a QA engineer in Agile teams"},
+        {"id": "acm-api", "text": "Acme: manual API testing of booking systems with Postman, the main focus"},
         {"id": "bet-cy", "text": "Beta: maintained automated tests in Cypress, a smaller part of the role"},
     ],
 }
 APPROVED = {
     "headlines": ["Software Tester"],
-    "openings": ["QA engineer with 8+ years of experience in software testing."],
-    "profile": ["Knows healthcare and fintech.", ["Most of the work is manual API testing.", "Manual API testing is the main focus."]],
-    "jobs": {"acm": [["API testing with Postman.", "Manual API testing of payment systems with Postman."],
-                     "Validated payment data with SQL."]},
+    "openings": ["QA engineer with 5+ years of experience in software testing."],
+    "profile": ["Knows retail and logistics.", ["Most of the work is manual API testing.", "Manual API testing is the main focus."]],
+    "jobs": {"acm": [["API testing with Postman.", "Manual API testing of booking systems with Postman."],
+                     "Validated booking data with SQL."]},
     "skills": {"Automation": ["Git", "Cypress", "GitHub Actions"]},
 }
 # What the page holds when Claude picked nothing usable.
-UNTOUCHED = {"headline": "Software QA Engineer · 8+ years", "profile": ["QA engineer, 8+ years, healthcare and fintech."],
+UNTOUCHED = {"headline": "Software QA Engineer · 5+ years", "profile": ["QA engineer, 5+ years, retail and logistics."],
              "jobs": {"acm": ["API testing with Postman.", "SQL checks."], "bet": ["Cypress tests."]}, "skills_add": {}}
 FALSE = "Led a team of 6 and automated every API test."
 
@@ -92,9 +92,9 @@ def _no_pdf(html, pdf):
 def test_the_sentences_behind_the_numbers_go_in_word_for_word():
     content, refused = settle(_plan(), _cv())
     assert content == {
-        "headline": "Software Tester · 8+ years",
-        "profile": ["QA engineer with 8+ years of experience in software testing.", "Knows healthcare and fintech."],
-        "jobs": {"acm": ["Validated payment data with SQL.", "Manual API testing of payment systems with Postman."],
+        "headline": "Software Tester · 5+ years",
+        "profile": ["QA engineer with 5+ years of experience in software testing.", "Knows retail and logistics."],
+        "jobs": {"acm": ["Validated booking data with SQL.", "Manual API testing of booking systems with Postman."],
                  "bet": ["Cypress tests."]},
         "skills_add": {"Automation": ["Git"]}}
     assert refused == []
@@ -121,7 +121,7 @@ def test_a_sentence_of_one_job_stays_with_that_job():
 
 def test_two_wordings_of_the_same_thing_never_stand_together():
     content, _ = settle(_plan(profile=["p3", "p2"], jobs={"acm": ["acm-3", "acm-1", "acm-3", "acm-2"]}), _cv())
-    assert content["jobs"]["acm"] == ["Manual API testing of payment systems with Postman.", "SQL checks."]
+    assert content["jobs"]["acm"] == ["Manual API testing of booking systems with Postman.", "SQL checks."]
     assert content["profile"][1:] == ["Manual API testing is the main focus."]
 
 
@@ -136,19 +136,19 @@ def test_a_sentence_can_be_joined_or_split_and_nothing_is_said_twice():
 
 
 @pytest.mark.parametrize("numbers,expected", [
-    (["p1", "o2"], ["QA engineer with 8+ years of experience in software testing.", "Knows healthcare and fintech."]),
-    (["o1", "o2", "p1"], ["QA engineer, 8+ years, healthcare and fintech.", "Knows healthcare and fintech."]),
-    (["p2"], ["QA engineer, 8+ years, healthcare and fintech.", "Most of the work is manual API testing."]),
+    (["p1", "o2"], ["QA engineer with 5+ years of experience in software testing.", "Knows retail and logistics."]),
+    (["o1", "o2", "p1"], ["QA engineer, 5+ years, retail and logistics.", "Knows retail and logistics."]),
+    (["p2"], ["QA engineer, 5+ years, retail and logistics.", "Most of the work is manual API testing."]),
 ])
 def test_a_profile_opens_once_with_who_the_candidate_is(numbers, expected):
     assert settle(_plan(profile=numbers), _cv())[0]["profile"] == expected
 
 
 def test_a_profile_doesnt_outgrow_the_base_one():
-    html = BASE.replace("healthcare and fintech.</p>", "healthcare and fintech. Tests APIs. Checks data.</p>")
+    html = BASE.replace("retail and logistics.</p>", "retail and logistics. Tests APIs. Checks data.</p>")
     long = ["Tests " + "web applications, " * 6 + "and more.", "Checks " + "payments, " * 9 + "and more."]
     content, _ = settle(_plan(profile=["o1", "p3", "p4", "p1"]), _cv(html, profile=long, openings=[]))
-    assert content["profile"] == ["QA engineer, 8+ years, healthcare and fintech.", long[0]]
+    assert content["profile"] == ["QA engineer, 5+ years, retail and logistics.", long[0]]
     for more, stays in (("Writes reports.", True), ("Writes test plans.", False)):  # up to a quarter longer
         content, _ = settle(_plan(profile=["o1", "p1", "p2", "p3"]), _cv(html, profile=[more], openings=[]))
         assert (more in content["profile"]) is stays and len(content["profile"]) == 3 + stays
@@ -158,7 +158,7 @@ def test_a_short_answer_is_filled_up_from_the_base_cv():
     longer = BASE.replace("<li>SQL checks.</li>", "<li>SQL checks.</li><li>Reports.</li><li>Reviews.</li>")
     base = _cv(longer)
     assert settle({"jobs": {"acm": ["acm-4"]}}, base)[0]["jobs"]["acm"] == ["Reviews.", "API testing with Postman."]
-    assert settle({"jobs": {"acm": ["acm-5"]}}, base)[0]["jobs"]["acm"] == ["Manual API testing of payment systems with Postman.", "SQL checks."]
+    assert settle({"jobs": {"acm": ["acm-5"]}}, base)[0]["jobs"]["acm"] == ["Manual API testing of booking systems with Postman.", "SQL checks."]
     assert len(settle({"jobs": {"acm": [f"acm-{n}" for n in range(1, 9)]}}, base)[0]["jobs"]["acm"]) == 4  # never longer than now
 
 
@@ -208,17 +208,17 @@ def test_an_empty_or_odd_plan_leaves_the_base_cv(plan):
 
 def test_a_part_without_a_usable_answer_stays_whole():
     html = BASE.replace("<li>SQL checks.</li>", "<li>SQL checks.</li><li>Test plans.</li><li>Bug reports.</li>")
-    html = html.replace("healthcare and fintech.", "healthcare and fintech. Works in Scrum teams. Reports bugs in Jira.")
+    html = html.replace("retail and logistics.", "retail and logistics. Works in Scrum teams. Reports bugs in Jira.")
     base = _cv(html)
     content = settle({"jobs": {"acm": [FALSE]}, "profile": [FALSE]}, base)[0]
     assert content["jobs"]["acm"] == ["API testing with Postman.", "SQL checks.", "Test plans.", "Bug reports."]
-    assert content["profile"] == ["QA engineer, 8+ years, healthcare and fintech.", "Works in Scrum teams.", "Reports bugs in Jira."]
+    assert content["profile"] == ["QA engineer, 5+ years, retail and logistics.", "Works in Scrum teams.", "Reports bugs in Jira."]
 
 
 def test_a_sentence_isnt_cut_at_an_abbreviation():
     said = ["Automates tests, approx. 10% of the work.", "Uses e.g. Postman.", "Holds a B.Sc. Computer Science degree."]
-    base = _cv(BASE.replace("healthcare and fintech.", f"fintech. {' '.join(said)}"))
-    assert base.profile == ["QA engineer, 8+ years, fintech.", *said]
+    base = _cv(BASE.replace("retail and logistics.", f"logistics. {' '.join(said)}"))
+    assert base.profile == ["QA engineer, 5+ years, logistics.", *said]
 
 
 def _finished(base):
@@ -231,10 +231,10 @@ def test_a_finished_page_holds_no_strangers():
 
 
 @pytest.mark.parametrize("old,new", [
-    ("Validated payment data with SQL.", FALSE), ("Validated payment data with SQL.", "Validated payment data with SQL"),
-    ("<li>Cypress tests.</li>", "<li>Cypress tests.</li><li>Validated payment data with SQL.</li>"),  # said of another job
-    ("Knows healthcare and fintech.", f"Knows healthcare and fintech. {FALSE}"), ("Knows healthcare", "Knows banking, healthcare"),
-    ("Software Tester · 8+", "Software Tester · 10+"), ("Software Tester ·", "Senior Software Tester ·"),
+    ("Validated booking data with SQL.", FALSE), ("Validated booking data with SQL.", "Validated booking data with SQL"),
+    ("<li>Cypress tests.</li>", "<li>Cypress tests.</li><li>Validated booking data with SQL.</li>"),  # said of another job
+    ("Knows retail and logistics.", f"Knows retail and logistics. {FALSE}"), ("Knows retail", "Knows banking, retail"),
+    ("Software Tester · 5+", "Software Tester · 10+"), ("Software Tester ·", "Senior Software Tester ·"),
     ("<h3>Beta</h3>", "<h3>Beta Corp</h3>"), ("2019 – 2024", "2018 – 2024"), ("<strong>SQA Engineer", "<strong>Senior QA Engineer"),
     ("<li>ISTQB CTFL</li>", "<li>ISTQB CTFL</li><li>ISTQB Advanced</li>"), ("<dd>C1</dd>", "<dd>C2</dd>"),
     ("<dd>Cypress, ", "<dd>Selenium, Cypress, "), ("<span>Cypress</span>", "<span>Cypress</span><span>Postman</span>"),
@@ -259,7 +259,7 @@ def test_no_text_on_the_page_can_change_unseen():
 
 def test_a_cv_with_a_stranger_is_never_written(cv_folder, monkeypatch):
     monkeypatch.setattr(tailor_cv, "render", lambda *args: render(*args).replace("SQL.", "SQL every day."))
-    with pytest.raises(TailorError, match="Validated payment data with SQL every day."):
+    with pytest.raises(TailorError, match="Validated booking data with SQL every day."):
         tailor(OFFER, base_dir=cv_folder, runner=_claude(_plan()), pdf=_no_pdf)
     assert not (cv_folder / "tailored").exists()
 
@@ -273,7 +273,7 @@ def test_a_cv_with_a_stranger_is_never_written(cv_folder, monkeypatch):
     ("skills:\n  Automation: [SQL (MySQL, Oracle), Git]\n", "pozycja 1: jedna umiejętność"),
     ("skills:\n  Automation:\n    - Git, Jira\n", "pozycja 1: jedna umiejętność"),
     ("headlines: [Software Tester, QA Engineer (manual, API)]\n", "„headlines”, pozycja 2: sama nazwa"),
-    ("headlines:\n  - Software Tester · 8+ years\n", "„headlines”, pozycja 1: sama nazwa"),
+    ("headlines:\n  - Software Tester · 5+ years\n", "„headlines”, pozycja 1: sama nazwa"),
     ("profile:\n  - Tests APIs.\n    - Checks data.\n", r"wierszu 2 \(następna pozycja jest za głęboko"),
     ("profile:\n  - Tests APIs.\njobs:\n  acm:\n    - Tested APIs.\n  acm:\n    - Wrote tests.\n", r"wierszu 4 \(„acm” jest dwa razy"),
     ('profile:\n  - "Tests APIs.\n  - Checks data.\n  - Writes reports.\n', "błąd w wierszu 2 "),
@@ -308,8 +308,8 @@ def test_prompt_numbers_every_sentence_and_carries_the_offer_and_the_facts():
     base = _cv()
     prompt = build_prompt(OFFER, base)
     assert "Test Engineer senior | EU Institutions" in prompt and "banking" in prompt and "acm-api: Acme: manual API testing" in prompt
-    for line in ("h1: Software QA Engineer", "h2: Software Tester", "o1: QA engineer, 8+ years", "p1: Knows healthcare and fintech.",
-                 "acm-2: SQL checks.", "acm-3: Manual API testing of payment", "bet-1: Cypress tests.", "s1: Git (Automation)"):
+    for line in ("h1: Software QA Engineer", "h2: Software Tester", "o1: QA engineer, 5+ years", "p1: Knows retail and logistics.",
+                 "acm-2: SQL checks.", "acm-3: Manual API testing of booking", "bet-1: Cypress tests.", "s1: Git (Automation)"):
         assert f"\n{line}" in prompt
     for part in (base.headlines, base.openings, base.others, *base.bullets.values(), base.more_skills):
         assert all(f"\n{number}: {choice.text}" in prompt for number, choice in part.items())
@@ -334,7 +334,7 @@ def test_tailor_writes_the_cv_and_honest_notes(cv_folder):
     html = result.html_path.read_text()
     assert '<base href="../../">' in html and FALSE not in html
     soup = BeautifulSoup(html, "html.parser")
-    assert [li.text for li in soup.select(".job")[0].select("li")] == ["Validated payment data with SQL.", "API testing with Postman."]
+    assert [li.text for li in soup.select(".job")[0].select("li")] == ["Validated booking data with SQL.", "API testing with Postman."]
     assert [s.text for s in soup.select(".job")[0].select(".stack span")] == ["Stack", "SQL", "Postman"]  # the offer asks for SQL
     notes = result.notes_path.read_text()
     assert "SQL na początek" in notes and "prawo jazdy" in notes and "bankowość" in notes and f"spoza listy, pominięte: „{FALSE}”" in notes and "Nie ma:" in notes
@@ -362,9 +362,9 @@ def test_the_base_cv_keeps_its_own_characters():
 @pytest.mark.parametrize("old,new,said", [
     ("</li>", " <span hidden>Led a team.</span></li>", "ukryty tekst.*Led a team"),
     ("</li>", ' <i style="color:red; Display: None">Led a team.</i></li>', "ukryty tekst.*Led a team"),
-    ("<li>", "<li hidden>", "ukryty tekst.*API testing"), ("fintech.</p>", "fintech. <del>Led a team.</del></p>", "ukryty tekst.*Led a team"),
+    ("<li>", "<li hidden>", "ukryty tekst.*API testing"), ("logistics.</p>", "logistics. <del>Led a team.</del></p>", "ukryty tekst.*Led a team"),
     ('"eyebrow">', '"eyebrow"><s>Lead</s> ', "ukryty tekst.*Lead"), ("<dd>Cypress", "<dd><del>Java</del>, Cypress", "ukryty tekst.*Java"),
-    ("and fintech.</p>", "care.<br>Fintech.</p>", "bez <br>"), ("fintech.</p>", "fintech</p>", "kończyć kropką"), ("<h3>Beta</h3>", "", "praca nr 2"),
+    ("and logistics.</p>", "care.<br>Fintech.</p>", "bez <br>"), ("logistics.</p>", "logistics</p>", "kończyć kropką"), ("<h3>Beta</h3>", "", "praca nr 2"),
 ])
 def test_a_base_cv_that_would_come_out_wrong_is_named(old, new, said):
     with pytest.raises(PlanError, match=f"cv.html: .*{said}"):

@@ -3,54 +3,29 @@
 # CV are relevant to this offer" using the same matching already done for
 # scoring (job.score_breakdown's matched_technologies/matched_domains/matched_ai),
 # with no AI/API call involved.
-# Deliberately company-agnostic — no employer/product names, only role and tech.
+# SAMPLE TEXT: an invented candidate, not the owner. Real CV sentences never go
+# into this public repo; they live in ../CV (see AGENTS.md).
 highlights:
-  - text: >-
-      Leveraging Claude Code and Claude CLI for test scripting, automation and
-      QA-related development tasks; applying AI-assisted approaches to improve
-      test scripting and day-to-day QA workflows.
-    tags: [claude code, claude cli, ai, ai-assisted, ai testing, ai-assisted testing]
+  - text: Sample. Drafts test ideas with an AI assistant and reviews every one by hand.
+    tags: [claude code, claude cli, github copilot, ai, ai-assisted, ai testing, ai-assisted testing]
 
-  - text: >-
-      Testing healthcare and telehealth platforms — a diagnostic imaging
-      provider and a telehealth/healthcare SaaS platform — covering
-      functional, exploratory, regression and end-to-end testing of
-      web-based workflows.
+  - text: Sample. Tested a booking app for a chain of clinics.
     tags: [healthcare, digital health, telehealth, medical diagnostics, saas]
 
-  - text: >-
-      Using Postman and application monitoring tools to investigate API
-      behaviour, defects and test failures.
+  - text: Sample. Checked the public API of an online shop with Postman.
     tags: [postman, rest api, api testing]
 
-  - text: >-
-      API and UI testing of ISO 20022-based payment systems within the
-      Payments team of an EMI-regulated company.
+  - text: Sample. Tested the checkout of an online shop.
     tags: [fintech, payments]
 
-  - text: >-
-      Creating and maintaining automated tests using Playwright and
-      TypeScript, alongside manual API testing.
-    tags: [playwright, typescript, api testing, rest api]
+  - text: Sample. Wrote browser tests for a travel site in Playwright.
+    tags: [playwright, typescript]
 
-  - text: >-
-      Developed and maintained automated tests in Cypress and JavaScript at an
-      enterprise software company, alongside manual testing of web and desktop
-      applications and of ETL processes in an Enterprise Data Management (EDM)
-      platform.
+  - text: Sample. Kept a small set of Cypress tests running for a warehouse system.
     tags: [cypress, javascript, enterprise software]
 
-  - text: >-
-      SQL data validation and query work across MS SQL, MariaDB and DBeaver.
+  - text: Sample. Compared monthly reports with the database using SQL.
     tags: [sql, ms sql, mariadb, dbeaver]
 
-  - text: >-
-      GitHub Copilot used alongside manual and automated testing for
-      day-to-day development support.
-    tags: [github copilot, ai, ai-assisted]
-
-  - text: >-
-      Manual testing of an electronic document management system for public
-      administration, validating document processing workflows and regulatory
-      requirements.
+  - text: Sample. Tested the online forms of a city library.
     tags: [e-government]

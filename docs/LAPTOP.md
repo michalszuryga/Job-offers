@@ -97,17 +97,17 @@ have read it and could tell more about it in an interview. The file, with every 
 ```yaml
 headlines: [Software Tester]        # role names, beside the one in cv.html
 openings:                           # the first sentence of the profile: who you are
-  - QA engineer with 8+ years of experience in software testing.
+  - Tester with 5 years in online shops.
 profile:                            # the other ones; a list inside the list holds wordings of one thing
   - ["Most of the work is manual API testing.", "Manual API testing is the main focus."]
 jobs:                               # by the short names from "jobs:" in facts.yaml
   acme:
-    - ["API testing with Postman.", "Manual API testing of payment systems with Postman."]  # the first is in cv.html
-    - Validated payment data with SQL.
+    - ["API testing with Postman.", "Manual API testing of a booking system with Postman."]  # the first is in cv.html
+    - Checked booking data with SQL.
 skills:                             # by the groups of cv.html
   Tools: [Git]
 messages:                           # by language: the draft message; the first one opens it, the rest keep this order
-  en: [I test payment APIs by hand.]
+  en: [I test booking APIs by hand.]
 ```
 
 A sentence that says two of `cv.html`'s at once stands in two lists, beside each of them. Of two roles at one employer
