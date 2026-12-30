@@ -1,7 +1,11 @@
 """Himalayas and Solid.jobs adapters, on entries trimmed from their APIs (2026-11-15)."""
 
+import pytest
+import requests
+
 from job_finder.config import load_config
 from job_finder.scoring import score_job
+from job_finder.sources import himalayas
 from job_finder.sources.himalayas import HimalayasSource, _location
 from job_finder.sources.solidjobs import SolidJobsSource
 from job_finder.sources.web_utils import location_work_mode
@@ -41,8 +45,52 @@ def test_himalayas_location_summarises_the_country_list():
 
 def test_himalayas_skips_what_is_not_software_qa():
     for title in ("Penetration Tester (UK, PL)", "LQA Game Tester (Korean)", "Electronics Assembly Quality Engineer",
+                  "Audiobook QA Specialist - English", "Document QA Specialist - Expert",
                   "Senior React Full-stack Developer"):
         assert HimalayasSource()._job({**HIMALAYAS, "title": title}) is None
+
+
+def _board(monkeypatch, results, fail=None):
+    """Himalayas' search with `results` offers per query, 20 a page; `fail` = {(query, page): status}."""
+    asked = []
+
+    def get(url, params, **_):
+        query, page = params["q"], params["page"]
+        asked.append((query, page))
+        response = requests.Response()
+        response.status_code = (fail or {}).get((query, page), 200)
+        offers = [{**HIMALAYAS, "guid": f"https://himalayas.app/{query}/{n}"} for n in range(results[query])]
+        response.json = lambda: {"totalCount": len(offers), "jobs": offers[(page - 1) * 20:page * 20]}
+        return response
+
+    monkeypatch.setattr(himalayas.requests, "get", get)
+    monkeypatch.setattr(himalayas.time, "sleep", lambda _: None)
+    return asked
+
+
+def test_himalayas_reads_every_page_of_every_query(monkeypatch):
+    asked = _board(monkeypatch, {"QA": 45, "tester": 20, "SDET": 0})
+    source = HimalayasSource(queries=("QA", "tester", "SDET"))
+    assert len(source.fetch()) == 65 and source.candidates == 65 and source.errors == []
+    assert asked == [("QA", 1), ("QA", 2), ("QA", 3), ("tester", 1), ("SDET", 1)]
+
+
+def test_himalayas_keeps_what_it_read_before_a_page_failed(monkeypatch):
+    _board(monkeypatch, {"QA": 45, "tester": 3}, fail={("QA", 2): 500})
+    source = HimalayasSource(queries=("QA", "tester"))
+    assert len(source.fetch()) == 23 and len(source.errors) == 1
+
+
+def test_himalayas_stops_asking_when_over_the_limit(monkeypatch):
+    asked = _board(monkeypatch, {"QA": 45, "tester": 3}, fail={("QA", 2): 429})
+    source = HimalayasSource(queries=("QA", "tester"))
+    assert len(source.fetch()) == 20 and asked == [("QA", 1), ("QA", 2)]
+
+
+def test_himalayas_down_is_a_failed_source(monkeypatch):
+    _board(monkeypatch, {"QA": 45, "tester": 3}, fail={("QA", 1): 503, ("tester", 1): 503})
+    with pytest.raises(RuntimeError):
+        HimalayasSource(queries=("QA", "tester")).fetch()
 
 
 def test_solid_entry_keeps_the_board_work_mode_and_salary():

@@ -258,7 +258,8 @@ _SOFTWARE_QA_TITLE = re.compile(
 )
 _NOT_SOFTWARE_QA = re.compile(
     r"physician|doctor|nurse|study\s+tester|usability|data\s+quality|annotat|reviewer|trainer|penetration|pentest"
-    r"|\blqa\b|game\s+tester|locali[sz]ation|assembly|manufactur|mechanical|welding|food", re.I)
+    r"|\blqa\b|game\s+tester|locali[sz]ation|assembly|manufactur|mechanical|welding|food"
+    r"|audiobook|document\s+qa", re.I)
 
 
 def software_qa_title(title):

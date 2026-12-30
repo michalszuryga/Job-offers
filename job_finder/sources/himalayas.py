@@ -1,11 +1,13 @@
 """Himalayas (himalayas.app), a remote-only job board with a public JSON API.
 
 Terms (himalayas.app/api): link back to the offer on Himalayas and name it as the source —
-the stored URL is the Himalayas page and the source is "Himalayas". robots.txt forbids
-paging search results, so each query reads its first page only, newest first; a full
-fetch (11:00 / 18:00) is enough, so this stays out of the every-30-minutes tier.
+the stored URL is the Himalayas page and the source is "Himalayas". The API documents `page`
+for its search and robots.txt allows it there (not on the site's own pages), so each query is
+read to the end: one page holds 20 offers, and "QA" alone had 252 open to Poland (2026-12-30).
+A full fetch (11:00 / 18:00) is enough, so this stays out of the every-30-minutes tier.
 """
 
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -16,7 +18,10 @@ from .web_utils import clean, with_work_mode
 from ..models import Job
 
 SEARCH_URL = "https://himalayas.app/jobs/api/search"
-QUERIES = ("QA", "tester", "test engineer", "SDET", "quality assurance", "test automation")
+QUERIES = ("QA", "tester", "test engineer", "SDET", "quality assurance", "test automation",
+           "software tester", "payments QA")
+MAX_PAGES = 20  # per query, in case the board stops saying where its results end
+PAUSE = 0.5  # seconds between requests: callers without a key share one allowance
 
 
 def _location(restrictions):
@@ -43,23 +48,36 @@ class HimalayasSource(JobSource):
         jobs, seen = [], set()
         for query in self.queries:
             try:
-                response = requests.get(SEARCH_URL, headers=JSON_HEADERS, timeout=30,
-                                        params={"q": query, "country": self.country, "sort": "recent"})
-                response.raise_for_status()
-                entries = response.json().get("jobs") or []
-            except Exception as exc:  # one query down must not hide the others
+                for entries in self._pages(query):
+                    self.candidates += len(entries)
+                    for entry in entries:
+                        job = self._job(entry)
+                        if job and job.url not in seen:
+                            seen.add(job.url)
+                            jobs.append(job)
+            except Exception as exc:  # one query down must not hide the others, nor its own earlier pages
                 self.errors.append(f"{query}: {type(exc).__name__}: {exc}")
-                continue
-            self.candidates += len(entries)
-            for entry in entries:
-                job = self._job(entry)
-                if job and job.url not in seen:
-                    seen.add(job.url)
-                    jobs.append(job)
-        if self.queries and len(self.errors) == len(self.queries):
+                if getattr(getattr(exc, "response", None), "status_code", None) == 429:
+                    break  # over the limit: asking on would only be refused again
+        if self.errors and not self.candidates:
             raise RuntimeError(self.errors[0])
         self.parsed = len(jobs)
         return jobs
+
+    def _pages(self, query):
+        """The offers of each result page of a query, newest first, until the last one."""
+        read = 0
+        for page in range(1, MAX_PAGES + 1):
+            response = requests.get(SEARCH_URL, headers=JSON_HEADERS, timeout=30, params={
+                "q": query, "country": self.country, "sort": "recent", "page": page})
+            response.raise_for_status()
+            data = response.json()
+            entries = data.get("jobs") or []
+            yield entries
+            time.sleep(PAUSE)
+            read += len(entries)
+            if not entries or read >= (data.get("totalCount") or 0):
+                return
 
     def _job(self, entry):
         title = clean(entry.get("title") or "")
