@@ -88,7 +88,7 @@ def test_workable_search_entry_becomes_a_remote_job():
         "description": "<p>We build AI systems.</p>", "requirementsSection": "<ul><li>API testing, Postman</li></ul>",
     }
     job = WorkableSearchSource()._job(entry)
-    assert (job.title, job.company, job.remote, job.contract) == ("QA Engineer", "ITRex Group", True, "employment")
+    assert (job.title, job.company, job.remote, job.contract) == ("QA Engineer", "ITRex Group", True, "full-time")
     assert job.location == "Poland · Remote" and "Postman" in job.description
     assert job.published_at.isoformat().startswith("2026-11-11T09:08")
     assert WorkableSearchSource()._job({**entry, "title": "Physician - AI Test"}) is None

@@ -20,8 +20,9 @@ from pathlib import Path
 
 import yaml
 
-from .blockers import find_blockers
+from .blockers import contract_kinds, find_blockers
 from .cv_plan import PlanError, check_base, load_facts, load_sentences, not_from, numbered, parse, picked
+from .models import dedup_key
 from .tailor_cv import ClaudeUnavailable, TailorError, cv_dir, run_claude, tailor
 
 STRONG, MEDIUM, WEAK = "strong", "medium", "weak"
@@ -46,7 +47,8 @@ Rules:
 - A role that is mainly test automation, development, performance, security, embedded or hardware testing must list
   that as a core requirement; the candidate's automation experience is a smaller part of manual/API roles.
 - "blocker": a short reason in Polish if the candidate can't take the job (required language they don't speak at that
-  level, weekly office attendance, must live outside Poland), else "".
+  level, weekly office attendance, must live outside Poland), else "". An employment contract counts only when the
+  offer names it and leaves no other form: "full-time" says how many hours, not what kind of contract.
 - "project": one line in English describing the end client's project (industry, city, system, stack), without the
   agency's name, so the same project posted by another agency can be recognised.
 - "same_as": the id from EARLIER PROJECTS that is clearly the same project, else "".
@@ -100,7 +102,7 @@ def build_prompt(offer, facts, earlier=(), messages=None):
         messages="\n".join(f"{number}: {choice.text}" for number, choice in (messages or {}).items()) or "(none)",
         earlier="\n".join(f"{e['id']}: {e['project']}" for e in earlier) or "(none)",
         title=offer.get("title") or "", company=offer.get("company") or "", location=offer.get("location") or "",
-        contract=offer.get("contract") or "", description=(offer.get("description") or "")[:15000])
+        contract=", ".join(contract_kinds(offer.get("contract"))) or "not stated", description=(offer.get("description") or "")[:15000])
 
 
 def parse_reply(reply):
@@ -183,12 +185,32 @@ def _tailored(store, offer, analysis, make_cv, **options):
     return cv
 
 
+ALREADY = "na tę ofertę już aplikowałeś"
+
+
+def sent_applications(store, folder):
+    """{(title, company): date} of the applications sent: the offers marked so in JOffers, and those it
+    can't know of (sent before the offer was in it), from <cv dir>/applied.yaml, which may be missing:
+    a list of company, title and date."""
+    path = folder / "applied.yaml"
+    try:
+        own = yaml.safe_load(path.read_text(encoding="utf-8")) or [] if path.exists() else []
+        rows = [(str(a["title"]), str(a["company"]), str(a.get("date") or "")) for a in own]
+    except (yaml.YAMLError, UnicodeDecodeError, KeyError, TypeError, AttributeError) as exc:
+        raise PlanError(f"applied.yaml: {type(exc).__name__}: {exc}") from exc
+    rows += [(a["title"], a["company"], (a["applied_at"] or "")[:10]) for a in store.applications()]
+    keys = [(dedup_key(title, company), date) for title, company, date in rows]
+    return {key: date for key, date in sorted(keys, key=lambda k: k[1]) if all(key)}
+
+
 def prepare(store, days=3, limit=3, base_dir=None, model=None, runner=run_claude, make_cv=tailor, log=print):
     """CVs you asked for first, whatever the verdict; then the new offers without an analysis, with a
     CV for the strong ones. Yields (offer, analysis, TailorResult | None) as each is done. A run takes
     few new offers, so that a CV you ask for meanwhile doesn't wait long for the next one.
     ClaudeUnavailable (signed out, usage limit) stops it; the rest wait for the next run. Any other
-    trouble with an offer costs that offer only."""
+    trouble with an offer costs that offer only.
+    An offer with the title and company of one already applied to gets no CV. Agencies reuse a title for
+    another project, so asking once more, after the e-mail said why, does make it."""
     facts, approved = load_facts(cv_dir(base_dir)), load_sentences(cv_dir(base_dir))
     check_base(cv_dir(base_dir), facts, approved)
     messages = message_choices(approved)
@@ -196,6 +218,7 @@ def prepare(store, days=3, limit=3, base_dir=None, model=None, runner=run_claude
     asked_ids = {offer["external_id"] for offer in asked}
     offers = asked + [o for o in store.offers_to_analyze(days, limit) if o["external_id"] not in asked_ids]
     earlier = store.applied_projects() if offers else []
+    sent = sent_applications(store, cv_dir(base_dir))
     for offer in offers:
         wanted, analysis = offer["external_id"] in asked_ids, json.loads(offer["ai_analysis"] or "{}")
         if not (store.cv_wanted if wanted else store.undecided)(offer["external_id"]):
@@ -212,11 +235,19 @@ def prepare(store, days=3, limit=3, base_dir=None, model=None, runner=run_claude
                 if not wanted:
                     continue
                 analysis = judge({"requirements": []}, facts)  # the CV doesn't need a verdict
-        analysis.pop("cv_error", None)
+        told = (analysis.pop("cv_error", None) or "").startswith(ALREADY)
+        key = dedup_key(offer["title"], offer["company"])
+        applied = ALREADY + (f" ({sent[key]})" if sent[key] else "") if key in sent else ""
         if not_from(analysis.get("message"), {choice.text for choice in messages.values()}):
             analysis["message"] = ""  # judged earlier, and a sentence of it is no longer on the list
         cv = None
-        if wanted or (analysis["verdict"] == STRONG and not analysis["same_as"] and offer["cv_state"] != "ready"):
+        if applied and not (wanted and told):
+            if wanted:
+                analysis["cv_error"] = applied
+                store.fail_cv(offer["external_id"])
+            else:
+                analysis["same_as"] = analysis["same_as"] or f"{offer['title']} — {offer['company']}"
+        elif wanted or (analysis["verdict"] == STRONG and not analysis["same_as"] and offer["cv_state"] != "ready"):
             cv = _tailored(store, offer, analysis, make_cv, base_dir=base_dir, model=model, runner=runner)
         # Stored last: an offer whose CV was interrupted (a restart, a usage limit) is tried again.
         trouble = None
@@ -272,6 +303,8 @@ def build_email(results, app_url=""):
         if cv:
             found, missing = len(cv.coverage.get("found", [])), len(cv.coverage.get("missing", []))
             notes.append(f"CV: {names[cv.pdf_path]}" + (f" (słowa z oferty: {found} z {found + missing})" if found + missing else ""))
+        elif (a.get("cv_error") or "").startswith(ALREADY):
+            notes.append(f"CV nie powstało: {a['cv_error']}. Jeśli to inny projekt, kliknij „Zrób CV” jeszcze raz.")
         elif a.get("cv_error"):
             notes.append(f"CV nie powstało, użyj gotowego wariantu ({a['cv_error']})")
         html = f"{title_link(offer['title'], offer['url'])}<br>{escape(offer['company'] or '?')}" + "".join(map(note, notes))

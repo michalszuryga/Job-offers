@@ -740,3 +740,62 @@ def test_the_command_says_there_was_nothing_to_do_only_when_there_was_nothing(mo
     cli.main()
     out = capsys.readouterr().out
     assert "pominięta QA" in out and "Nie ma nowych ofert" not in out
+
+
+@pytest.mark.parametrize("label,said", [
+    ("Full Time", "full-time"), ("full_time", "full-time"), ("Part-time", "part-time"), ("Permanent", "employment"),
+    ("Contractor", "contractor"), ("Full-time contract", "contractor"), ("Internship", ""), (None, ""),
+])
+def test_hours_are_not_an_employment_contract(label, said):
+    from job_finder.sources.ats import _contract
+    assert _contract(label) == said
+
+
+@pytest.mark.parametrize("stored,shown", [
+    ("employment", "not stated"), ("full-time", "not stated"), ("FULL_TIME", "not stated"), (None, "not stated"),
+    ("FULL_TIME, CONTRACTOR", "CONTRACTOR"), ("umowa o pracę", "umowa o pracę"), ("B2B", "B2B"),
+])
+def test_claude_is_not_told_that_hours_are_a_contract(stored, shown):
+    assert f"\nContract: {shown}\n" in build_prompt({"title": "QA", "contract": stored}, FACTS)
+
+
+def _run(store, folder, covered="no"):
+    reply = json.dumps({"requirements": [_req(covered, ("api",) if covered == "yes" else ())] * 3})
+    made = []
+
+    def make(offer, **options):
+        made.append(offer["title"])
+        return _cv(offer, **options)
+
+    return list(prepare(store, base_dir=folder, runner=lambda p, model=None: reply, make_cv=make, log=lambda m: None)), made
+
+
+def test_no_cv_for_an_offer_applied_to_outside_joffers_until_asked_again(setup):
+    store, folder = setup
+    (folder / "applied.yaml").write_text("- {company: C0 Ltd, title: QA One, date: 2026-10-01}\n")
+    store.request_cv("https://x.pl/0")
+    results, made = _run(store, folder)
+    subject, text, _, attachments = build_email(results)
+    assert made == [] and attachments == [] and subject == "JOffers: CV nie powstało · QA one — C0"
+    assert "już aplikowałeś (2026-10-01)" in text and "jeszcze raz" in text and "wariantu" not in text
+    assert store.get("https://x.pl/0")["cv_state"] == "failed" and _run(store, folder) == ([], [])
+    store.request_cv("https://x.pl/0")  # another project under the same title
+    assert _run(store, folder)[1] == ["QA one"] and store.get("https://x.pl/0")["cv_state"] == "ready"
+
+
+def test_no_cv_for_a_repost_of_an_offer_marked_as_applied(setup):
+    store, folder = setup
+    store.upsert(Job(title="QA one", company="C0", url="https://y.pl/9", source="t", description="API", score=50))
+    store.set_status("https://y.pl/9", "APPLIED")
+    results, made = _run(store, folder, "yes")
+    assert made == ["QA two"]  # strong as well, and not applied to
+    assert {o["title"]: a["same_as"] for o, a, _ in results if a["verdict"] == STRONG} == {"QA one": "QA one — C0", "QA two": ""}
+    assert "już aplikowałeś: QA one — C0" in build_email(results)[1]
+
+
+def test_a_slip_in_applied_yaml_says_where(setup):
+    store, folder = setup
+    for wrong in ("- {title: QA}", "- [", "nothing"):
+        (folder / "applied.yaml").write_text(wrong)
+        with pytest.raises(PlanError, match="applied.yaml"):
+            _run(store, folder)

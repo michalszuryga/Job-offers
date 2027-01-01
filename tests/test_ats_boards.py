@@ -67,7 +67,7 @@ def test_lever_ashby_recruitee_use_the_ats_work_mode(monkeypatch):
                                       "published_at": "2026-11-07 12:46:46 UTC", "description": "<p>QA</p>"}]},
     })
     lever, = ats.LeverSource(companies=COMPANY).fetch()
-    assert (lever.location, lever.remote, lever.contract) == ("Warsaw · Hybrid", False, "employment")
+    assert (lever.location, lever.remote, lever.contract) == ("Warsaw · Hybrid", False, "full-time")
     assert "SQL" in lever.description and lever.published_at.year == 2026
     ashby, = ats.AshbySource(companies=COMPANY).fetch()
     assert (ashby.location, ashby.remote) == ("Poland · Remote", True)

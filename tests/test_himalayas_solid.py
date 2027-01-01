@@ -31,7 +31,7 @@ SOLID = {
 def test_himalayas_entry_links_back_to_himalayas_and_reads_its_fields():
     job = HimalayasSource()._job(HIMALAYAS)
     assert job.url == HIMALAYAS["guid"] and job.source == "Himalayas"
-    assert (job.remote, job.location, job.contract) == (True, "Poland · Remote", "employment")
+    assert (job.remote, job.location, job.contract) == (True, "Poland · Remote", "full-time")
     assert (job.salary_min, job.salary_max, job.salary_currency, job.salary_period) == (18000, 23000, "PLN", "month")
     assert job.seniority == "senior" and "API testing" in job.description
     assert job.published_at.year == 2026

@@ -522,6 +522,12 @@ class JobStore:
         return [{"id": f"P{n}", "title": r["title"], "company": r["company"], "project": project}
                 for n, (r, project) in enumerate(found, 1) if project]
 
+    def applications(self):
+        """[{external_id, title, company, applied_at}]: every offer an application went out for."""
+        with self._connect() as conn:
+            return self._query_dicts(conn, "SELECT external_id, title, company, applied_at FROM jobs "
+                                           f"WHERE application_status IN {SENT_STATUSES}")
+
     def save_ai_analysis(self, external_id, analysis: dict):
         requirements = analysis.get("requirements") or []
         fit = {"verdict": analysis.get("verdict"), "met": sum(r["covered"] == "yes" for r in requirements),

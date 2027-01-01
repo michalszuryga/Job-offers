@@ -84,6 +84,8 @@ something new about you, add a line to `CV/facts.yaml`. For the CV to say it, ad
 Claude doesn't write a word of the CV. It gets the sentences you have approved, each under a number, and answers with
 numbers. `job_finder/cv_plan.py` puts those sentences into a copy of `cv.html`:
 
+- **Applications sent outside JOffers** go in `CV/applied.yaml` (optional: a list of `company`, `title`, `date`). An offer with
+  that company and title, or those of one marked "Applied", gets no CV unless you ask for it a second time.
 - **Sentences** come from `cv.html` and `CV/sentences.yaml`, word for word. Any text in an answer is ignored.
 - A sentence listed under one job never appears under another, and of several wordings of one thing only one is used.
 - **Skills and the role name** come from the same two files.

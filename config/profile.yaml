@@ -1,7 +1,8 @@
 candidate:
   target_roles: [QA Engineer, Software QA Engineer, QA Analyst, SQA Engineer, Software Test Engineer, Test Engineer, QA Automation Engineer]
   seniority: [mid, senior]
-  contracts: [B2B, employment, contractor]
+  # full-time and part-time: boards that give only the hours don't rule B2B out.
+  contracts: [B2B, employment, contractor, full-time, part-time]
   technologies:
     strong: [API testing, REST API, Postman, SQL, Playwright, TypeScript, Cypress, JavaScript, Git, GitHub, CI/CD, Chrome DevTools]
     additional: [MariaDB, MS SQL, DBeaver, Elastic, AppSignal, CloudWatch, Claude Code, Claude CLI, GitHub Copilot]

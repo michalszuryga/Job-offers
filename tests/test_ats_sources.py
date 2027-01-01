@@ -53,7 +53,7 @@ def test_workable_keeps_qa_titles_with_telecommuting_flag(monkeypatch):
     remote, onsite = jobs  # remote first
     assert remote.remote is True and remote.company == "European Dynamics"
     assert remote.location == "Thessaloniki, Greece (remote)"
-    assert remote.contract == "employment"
+    assert remote.contract == "full-time"
     assert "European Commission" in remote.description
     assert remote.published_at.isoformat() == "2026-11-02T00:00:00+00:00"
     assert onsite.remote is False

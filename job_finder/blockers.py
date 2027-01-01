@@ -182,10 +182,15 @@ def _residence(text):
     return None
 
 
+def contract_kinds(label):
+    """The kinds of contract a board lists, without what only says how many hours."""
+    return [kind for kind in re.split(r"\s*,\s*", label or "") if kind and not _HOURS_ONLY.fullmatch(kind)]
+
+
 def _contract(label, title, text):
     """An employment contract and nothing else: the board lists just that, or the text offers it and
     leaves no choice. The board's list comes first: many texts say nothing about the contract."""
-    kinds = [kind for kind in re.split(r"\s*,\s*", label) if kind and not _HOURS_ONLY.fullmatch(kind)]
+    kinds = contract_kinds(label)
     if not (kinds or _EMPLOYMENT.search(text)) or not all(_EMPLOYMENT.search(kind) for kind in kinds):
         return None
     # Dots of the same length: `text` is quoted by position, and long runs of spaces are slow to match.

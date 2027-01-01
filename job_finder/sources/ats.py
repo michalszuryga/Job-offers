@@ -48,12 +48,14 @@ def ats_remote(title, structured):
 
 
 def _contract(label):
+    """The kind of contract, or just the hours: "Full Time" is said of B2B work too."""
     label = (label or "").lower()
     if any(word in label for word in ("contract", "freelance")):
         return "contractor"
-    if any(word in label for word in ("full-time", "full time", "permanent", "part-time")):
+    if "permanent" in label:
         return "employment"
-    return ""
+    hours = re.search(r"\b(full|part)[\s_-]?time\b", label)
+    return f"{hours[1]}-time" if hours else ""
 
 
 def _html_text(html):
