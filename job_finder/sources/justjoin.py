@@ -1,7 +1,7 @@
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, contract_label, parse_offer_batch, embedded_json_value, _salary_period
+from .web_utils import get_soup, clean, absolute, card_text, contract_label, parse_offer_batch, embedded_json_value, _salary_period
 from ..models import canonical_job_url
 from ..salary import week_or_shorter
 
@@ -111,11 +111,7 @@ class JustJoinSource(JobSource):
                         # Already parsed in a previous fetch; skip the detail-page request.
                         skipped_known += 1
                         continue
-                    card = a
-                    for _ in range(3):
-                        if getattr(card, "parent", None):
-                            card = card.parent
-                    offers.append((href, title, clean(card.get_text(" ", strip=True))))
+                    offers.append((href, title, card_text(a, "/job-offer/")))
                 if new_on_this_page == 0:
                     # Empty (or fully duplicate) page: reached the end of this query's results.
                     break

@@ -3,7 +3,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -591,6 +591,19 @@ def parse_offer(url: str, source_name: str, listing_title: str = "", timeout: in
                location=location, remote=remote, contract=contract, salary_min=salary_min,
                salary_max=salary_max, salary_currency=salary_currency, salary_period=salary_period,
                published_at=published, seniority=infer_seniority(title + " " + description))
+
+
+def card_text(link, marker):
+    """The text of the list card around an offer's link: up to three levels up, but never an element that
+    also holds another offer's link (one with `marker` in its address), whose salary would pass for this one's."""
+    card = link
+    for _ in range(3):
+        parent = card.parent
+        if parent is None or any(marker in unquote(a["href"]).lower() and a["href"] != link["href"]
+                                 for a in parent.find_all("a", href=True)):
+            break
+        card = parent
+    return clean(card.get_text(" ", strip=True))
 
 
 def parse_offer_batch(offers, source_name: str, max_workers: int = 5, request_interval: float = 0,

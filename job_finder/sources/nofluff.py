@@ -1,5 +1,5 @@
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, contract_label, parse_offer_batch, embedded_json_value, _salary_period
+from .web_utils import get_soup, clean, absolute, card_text, contract_label, parse_offer_batch, embedded_json_value, _salary_period
 from ..models import canonical_job_url
 
 # No Fluff Jobs' ?page=N is cumulative (page=3 renders pages 1-3 worth of
@@ -88,11 +88,7 @@ def _extract_candidates(base_url, soup):
         if href in seen:
             continue
         seen.add(href)
-        card = a
-        for _ in range(3):
-            if getattr(card, "parent", None):
-                card = card.parent
-        candidates.append((href, title, clean(card.get_text(" ", strip=True))))
+        candidates.append((href, title, card_text(a, "/job/")))
     return candidates
 
 

@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from bs4 import BeautifulSoup
 
 from job_finder.sources import web_utils
@@ -283,6 +285,21 @@ def test_bulldogjob_salary_periods(monkeypatch):
     job = _fetch_one(monkeypatch, BulldogJobSource(queries=["https://bulldogjob.pl/companies/jobs/s/skills,QA"]),
                      "bulldogjob", card, _jobposting_detail())
     assert (job.salary_min, job.salary_max, job.salary_period) == (9600, 12800, "month")
+
+
+@pytest.mark.parametrize("source, module, path", [
+    (BulldogJobSource, "bulldogjob", "https://bulldogjob.pl/companies/jobs/{}-qa-tester"),
+    (EldoradoSource, "eldorado", "https://czyjesteldorado.pl/praca/{}-qa-tester")])
+def test_an_offer_without_a_salary_does_not_take_another_offers(monkeypatch, source, module, path):
+    # One page lists offers side by side; a card that shows no salary used to get the first amount on the page.
+    cards = "".join(f'<div><a href="{path.format(number)}">QA Tester {text}</a></div>' for number, text in
+                    ((1, "18 400 - 18 400 PLN"), (2, "Brak"), (3, "9 600 - 12 800 PLN")))
+    listing = f"<main><section><div>{cards}</div></section></main>"
+    monkeypatch.setattr(f"job_finder.sources.{module}.get_soup", lambda url: BeautifulSoup(listing, "html.parser"))
+    monkeypatch.setattr(web_utils, "get_soup", lambda url, timeout=10: BeautifulSoup(_jobposting_detail(), "html.parser"))
+    monkeypatch.setattr(web_utils.time, "sleep", lambda _: None)
+    found = {job.url.rsplit("/", 1)[-1][0]: (job.salary_min, job.salary_max) for job in source(queries=["https://example.com"]).fetch()}
+    assert found == {"1": (18400, 18400), "2": (None, None), "3": (9600, 12800)}
 
 
 def test_eldorado_card_amounts_are_monthly_and_text_units_still_win(monkeypatch):

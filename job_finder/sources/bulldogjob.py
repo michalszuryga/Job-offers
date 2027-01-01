@@ -1,5 +1,5 @@
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, contract_label, embedded_json_value, parse_offer_batch
+from .web_utils import get_soup, clean, absolute, card_text, contract_label, embedded_json_value, parse_offer_batch
 from ..models import canonical_job_url
 
 
@@ -50,11 +50,7 @@ class BulldogJobSource(JobSource):
                     # Already parsed in a previous fetch; skip the detail-page request.
                     skipped_known += 1
                     continue
-                card = a
-                for _ in range(3):
-                    if getattr(card, "parent", None):
-                        card = card.parent
-                offers.append((href, title, clean(card.get_text(" ", strip=True))))
+                offers.append((href, title, card_text(a, "/companies/jobs/")))
         # Bulldogjob's JSON-LD carries unitText "month" when a salary is shown;
         # a figure only found in the text/card ("12 000 - 16 000 PLN") follows
         # the board's monthly convention.

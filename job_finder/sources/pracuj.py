@@ -1,7 +1,7 @@
 from urllib.parse import unquote
 
 from .base import JobSource
-from .web_utils import get_soup, clean, absolute, parse_offer_batch
+from .web_utils import get_soup, clean, absolute, card_text, parse_offer_batch
 from ..models import canonical_job_url
 
 
@@ -75,11 +75,7 @@ class PracujSource(JobSource):
                     # cutting the number of requests matters more here than anywhere else.
                     skipped_known += 1
                     continue
-                card = a
-                for _ in range(3):
-                    if getattr(card, "parent", None):
-                        card = card.parent
-                offers.append((href, title, clean(card.get_text(" ", strip=True))))
+                offers.append((href, title, card_text(a, ",oferta,")))
         # Pracuj.pl rate-limits parallel detail-page requests. Keep this source
         # deliberately serial and paced; other sources stay concurrent.
         jobs, errors = parse_offer_batch(
